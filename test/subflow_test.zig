@@ -371,7 +371,7 @@ pub const SubflowTests = struct {
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
         @memcpy(z[0..out.len], out);
-        var ast = try std.zig.Ast.parse(allocator, z, .zig);
+        var ast = try std.zig.Ast.parse(allocator, z, .{ .mode = .zig });
         defer ast.deinit(allocator);
         if (ast.errors.len != 0) std.debug.print("emitted Zig didn't parse:\n{s}\n", .{out});
         try expect.equal(ast.errors.len, @as(usize, 0));
@@ -498,7 +498,7 @@ pub const SubflowTests = struct {
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
         @memcpy(z[0..out.len], out);
-        var ast = try std.zig.Ast.parse(allocator, z, .zig);
+        var ast = try std.zig.Ast.parse(allocator, z, .{ .mode = .zig });
         defer ast.deinit(allocator);
         if (ast.errors.len != 0) std.debug.print("emitted Zig didn't parse:\n{s}\n", .{out});
         try expect.equal(ast.errors.len, @as(usize, 0));
@@ -741,7 +741,7 @@ pub const SubflowTests = struct {
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
         @memcpy(z[0..out.len], out);
-        var ast = try std.zig.Ast.parse(allocator, z, .zig);
+        var ast = try std.zig.Ast.parse(allocator, z, .{ .mode = .zig });
         defer ast.deinit(allocator);
         if (ast.errors.len != 0) std.debug.print("emitted Zig didn't parse:\n{s}\n", .{out});
         try expect.equal(ast.errors.len, @as(usize, 0));
@@ -781,7 +781,7 @@ pub const SubflowTests = struct {
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
         @memcpy(z[0..out.len], out);
-        var ast = try std.zig.Ast.parse(allocator, z, .zig);
+        var ast = try std.zig.Ast.parse(allocator, z, .{ .mode = .zig });
         defer ast.deinit(allocator);
         if (ast.errors.len != 0) std.debug.print("emitted Zig didn't parse:\n{s}\n", .{out});
         try expect.equal(ast.errors.len, @as(usize, 0));
@@ -831,7 +831,7 @@ pub const SubflowTests = struct {
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
         @memcpy(z[0..out.len], out);
-        var ast = try std.zig.Ast.parse(allocator, z, .zig);
+        var ast = try std.zig.Ast.parse(allocator, z, .{ .mode = .zig });
         defer ast.deinit(allocator);
         if (ast.errors.len != 0) std.debug.print("emitted Zig didn't parse:\n{s}\n", .{out});
         try expect.equal(ast.errors.len, @as(usize, 0));
