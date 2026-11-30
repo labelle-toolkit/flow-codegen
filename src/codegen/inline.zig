@@ -58,7 +58,7 @@ fn deepInlineNode(
         // Inlining it (vs the frozen `n<id>_…` binding) is what lets a
         // Delay deferring a subflow wired from a param capture the param.
         .Param => |b| return try pins.sanitizeSymbol(alloc, b.param),
-        .HasValueVariable => |b| return try std.fmt.allocPrint(alloc, "({s} != null)", .{b.name}),
+        .HasValueVariable => |b| return try alloc.print("({s} != null)", .{b.name}),
         // Binary/unary combinators — recurse into each operand so the
         // whole subtree recomputes. Unwired operands fall back to the
         // same per-kind defaults `writeNodeBody` uses.
@@ -71,7 +71,7 @@ fn deepInlineNode(
                 .mul => "*",
                 .div => "/",
             };
-            return try std.fmt.allocPrint(alloc, "({s} {s} {s})", .{ a_expr, op_text, b_expr });
+            return try alloc.print("({s} {s} {s})", .{ a_expr, op_text, b_expr });
         },
         .Compare => |b| {
             const a_expr = (try deepInlineOperand(alloc, ctx, producer, "a")) orelse try alloc.dupe(u8, "0");
@@ -84,18 +84,18 @@ fn deepInlineNode(
                 .gt => ">",
                 .ge => ">=",
             };
-            return try std.fmt.allocPrint(alloc, "({s} {s} {s})", .{ a_expr, op_text, b_expr });
+            return try alloc.print("({s} {s} {s})", .{ a_expr, op_text, b_expr });
         },
         .Logic => |b| switch (b.op) {
             .not => {
                 const a_expr = (try deepInlineOperand(alloc, ctx, producer, "a")) orelse try alloc.dupe(u8, "false");
-                return try std.fmt.allocPrint(alloc, "(!{s})", .{a_expr});
+                return try alloc.print("(!{s})", .{a_expr});
             },
             .@"and", .@"or" => {
                 const a_expr = (try deepInlineOperand(alloc, ctx, producer, "a")) orelse try alloc.dupe(u8, "false");
                 const b_expr = (try deepInlineOperand(alloc, ctx, producer, "b")) orelse try alloc.dupe(u8, "false");
                 const op_text: []const u8 = if (b.op == .@"and") "and" else "or";
-                return try std.fmt.allocPrint(alloc, "({s} {s} {s})", .{ a_expr, op_text, b_expr });
+                return try alloc.print("({s} {s} {s})", .{ a_expr, op_text, b_expr });
             },
         },
         // Side-effecting or value-less producers: fall back to the frozen
@@ -103,7 +103,7 @@ fn deepInlineNode(
         else => {
             const primary = primaryOutputPin(producer.kind);
             if (primary.len == 0) return error.UnknownPin;
-            return try std.fmt.allocPrint(alloc, "n{d}_{s}", .{ producer.id, primary });
+            return try alloc.print("n{d}_{s}", .{ producer.id, primary });
         },
     }
 }

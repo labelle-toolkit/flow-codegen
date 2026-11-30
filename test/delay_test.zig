@@ -113,28 +113,28 @@ pub const DelayTests = struct {
         defer allocator.free(out);
 
         // Module-level capture struct — one field per deferred subflow param.
-        const cap_at = std.mem.indexOf(u8, out, "const __DelayCap_onCall_n1 = struct { amount: i32, flag: bool };");
+        const cap_at = std.mem.find(u8, out, "const __DelayCap_onCall_n1 = struct { amount: i32, flag: bool };");
         try expect.toBeTrue(cap_at != null);
 
         // Module-level trampoline: casts both type-erased pointers, then
         // forwards the snapshotted args to the subflow.
-        const tramp_at = std.mem.indexOf(u8, out, "fn __delay_tramp_onCall_n1(game_ctx: *anyopaque, ctx: *anyopaque) void {");
+        const tramp_at = std.mem.find(u8, out, "fn __delay_tramp_onCall_n1(game_ctx: *anyopaque, ctx: *anyopaque) void {");
         try expect.toBeTrue(tramp_at != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const game: *Game = @ptrCast(@alignCast(game_ctx));") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const cap: *__DelayCap_onCall_n1 = @ptrCast(@alignCast(ctx));") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const game: *Game = @ptrCast(@alignCast(game_ctx));") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const cap: *__DelayCap_onCall_n1 = @ptrCast(@alignCast(ctx));") != null);
         // A value-less subgraph is a bare call; this one is void → bare call.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "deferred_body(game, cap.amount, cap.flag);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "deferred_body(game, cap.amount, cap.flag);") != null);
 
         // Delay site: create + snapshot + register.
-        const create_at = std.mem.indexOf(u8, out, "const __cap_n1 = game.allocator.create(__DelayCap_onCall_n1) catch return;");
+        const create_at = std.mem.find(u8, out, "const __cap_n1 = game.allocator.create(__DelayCap_onCall_n1) catch return;");
         try expect.toBeTrue(create_at != null);
         // The snapshot assigns the wired Literal (9) for `amount` and the
         // declared default (false) for the unwired `flag`.
-        const snap_at = std.mem.indexOf(u8, out, "__cap_n1.* = .{ .amount = 9, .flag = false };");
+        const snap_at = std.mem.find(u8, out, "__cap_n1.* = .{ .amount = 9, .flag = false };");
         try expect.toBeTrue(snap_at != null);
         // Register the timer — typed capture passed straight through, entity
         // null, trampoline by reference, seconds as an f64 literal.
-        const after_at = std.mem.indexOf(u8, out, "game.scheduler.after(2.5, null, __cap_n1, &__delay_tramp_onCall_n1);");
+        const after_at = std.mem.find(u8, out, "game.scheduler.after(2.5, null, __cap_n1, &__delay_tramp_onCall_n1);");
         try expect.toBeTrue(after_at != null);
 
         // The module-level decls precede the call site.
@@ -178,8 +178,8 @@ pub const DelayTests = struct {
         defer allocator.free(out);
 
         // Both params unwired → both take their declared defaults.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "__cap_n1.* = .{ .amount = 0, .flag = false };") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.scheduler.after(0, null, __cap_n1, &__delay_tramp_onCall_n1);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "__cap_n1.* = .{ .amount = 0, .flag = false };") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.scheduler.after(0, null, __cap_n1, &__delay_tramp_onCall_n1);") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -229,12 +229,12 @@ pub const DelayTests = struct {
         const out = try flow_codegen.renderFlowFile(allocator, entry.flow, &reg, .{ .flow_name = "delay_noparam" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const __DelayCap_onCall_n1 = struct {};") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const __DelayCap_onCall_n1 = struct {};") != null);
         // Empty struct → empty snapshot literal.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "__cap_n1.* = .{};") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "__cap_n1.* = .{};") != null);
         // Trampoline discards the unused capture and calls with just `game`.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_ = cap;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "noparam_body(game);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_ = cap;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "noparam_body(game);") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -296,21 +296,21 @@ pub const DelayTests = struct {
         defer allocator.free(out);
 
         // TWO DISTINCT capture structs + trampolines — one per flow.
-        const entry_cap = std.mem.indexOf(u8, out, "const __DelayCap_onCall_n1 = struct {");
-        const mid_cap = std.mem.indexOf(u8, out, "const __DelayCap_mid_caller_n1 = struct {");
+        const entry_cap = std.mem.find(u8, out, "const __DelayCap_onCall_n1 = struct {");
+        const mid_cap = std.mem.find(u8, out, "const __DelayCap_mid_caller_n1 = struct {");
         try expect.toBeTrue(entry_cap != null);
         try expect.toBeTrue(mid_cap != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "fn __delay_tramp_onCall_n1(") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "fn __delay_tramp_mid_caller_n1(") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "fn __delay_tramp_onCall_n1(") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "fn __delay_tramp_mid_caller_n1(") != null);
 
         // The un-namespaced names must NOT appear anywhere — the bug they
         // would mask is two Delays sharing `__DelayCap_n1` / `__delay_tramp_n1`.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "__DelayCap_n1") == null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "__delay_tramp_n1") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "__DelayCap_n1") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "__delay_tramp_n1") == null);
 
         // Each call site references its own flow's trampoline.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "&__delay_tramp_onCall_n1);") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "&__delay_tramp_mid_caller_n1);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "&__delay_tramp_onCall_n1);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "&__delay_tramp_mid_caller_n1);") != null);
 
         try expectAstGenOk(allocator, out);
     }
@@ -401,8 +401,8 @@ pub const DelayTests = struct {
         const out = try flow_codegen.renderFlowFile(allocator, entry.flow, &reg, .{ .flow_name = "delay_out" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "catch return undefined;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "create(__DelayCap_onCall_n1) catch return;") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "catch return undefined;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "create(__DelayCap_onCall_n1) catch return;") == null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -441,8 +441,8 @@ pub const DelayTests = struct {
         defer allocator.free(out);
 
         // The snapshot inlines the param identifier; no dangling n<id>_value.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, ".amount = delay_amt") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, ".amount = n3_value") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, ".amount = delay_amt") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, ".amount = n3_value") == null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -471,7 +471,7 @@ pub const DelayTests = struct {
         const rendered = try flow_io.renderFlowJsonc(allocator, loaded);
         defer allocator.free(rendered);
         // The inline `seconds` field survives the write.
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"seconds\": 1.5") != null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"seconds\": 1.5") != null);
 
         var roundtrip = try flow_io.parseFlow(allocator, rendered);
         defer roundtrip.deinit();

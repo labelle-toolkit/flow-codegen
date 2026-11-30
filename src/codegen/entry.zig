@@ -1027,14 +1027,14 @@ fn collectComponentTypesInto(
         const type_name: ?[]const u8 = switch (n.kind) {
             .GetComponent => |b| b.type,
             .SetField => |b| blk: {
-                const dot = std.mem.lastIndexOfScalar(u8, b.target, '.') orelse break :blk null;
+                const dot = std.mem.findScalarLast(u8, b.target, '.') orelse break :blk null;
                 break :blk b.target[0..dot];
             },
             else => null,
         };
         if (type_name) |t| {
             if (t.len == 0) continue;
-            if (std.mem.indexOfScalar(u8, t, '.') != null) return error.NamespacedComponentType;
+            if (std.mem.findScalar(u8, t, '.') != null) return error.NamespacedComponentType;
             const gop = try seen.getOrPut(t);
             if (!gop.found_existing) try list.append(allocator, t);
         }

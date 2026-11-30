@@ -79,13 +79,13 @@ pub const SubflowTests = struct {
         defer allocator.free(out);
 
         // The subgraph becomes its own fn: params → fn args.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "fn combat_subgraph(game: anytype, damage: f32) f32 {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "fn combat_subgraph(game: anytype, damage: f32) f32 {") != null);
         // A Param node reads the argument.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = damage;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = damage;") != null);
         // The single Output becomes a return.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "return n1_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "return n1_value;") != null);
         // The Subflow node lowers to a call, binding the literal.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n7_result = combat_subgraph(game, 25);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n7_result = combat_subgraph(game, 25);") != null);
     }
 
     test "Subflow uses declared default when param unwired and unbound" {
@@ -112,7 +112,7 @@ pub const SubflowTests = struct {
 
         const out = try flow_codegen.renderFlowFile(allocator, entry.flow, &reg, .{ .flow_name = "tick_default" });
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_result = combat_subgraph(game, 10);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_result = combat_subgraph(game, 10);") != null);
     }
 
     test "Subflow wired pin overrides binding and default" {
@@ -143,7 +143,7 @@ pub const SubflowTests = struct {
         const out = try flow_codegen.renderFlowFile(allocator, entry.flow, &reg, .{ .flow_name = "tick_wired" });
         defer allocator.free(out);
         // Wired (rule 1) wins over the binding literal.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n2_result = combat_subgraph(game, n1_value);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n2_result = combat_subgraph(game, n1_value);") != null);
     }
 
     test "void subgraph lowers to a bare call statement" {
@@ -170,8 +170,8 @@ pub const SubflowTests = struct {
 
         const out = try flow_codegen.renderFlowFile(allocator, entry.flow, &reg, .{ .flow_name = "tick_void" });
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "fn void_sub(game: anytype) void {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "    void_sub(game);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "fn void_sub(game: anytype) void {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "    void_sub(game);") != null);
     }
 
     test "rejects Subflow binding naming an unknown param" {
@@ -420,9 +420,9 @@ pub const SubflowTests = struct {
 
         const out = try flow_codegen.renderFlowFile(allocator, l_entry.flow, &reg, .{ .flow_name = "uses_multi" });
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const multi_Result = struct {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "fn multi(game: anytype, x: f32) multi_Result {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "return .{") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const multi_Result = struct {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "fn multi(game: anytype, x: f32) multi_Result {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "return .{") != null);
     }
 
     test "rejects a cycle even when the entry flow is unnamed" {
@@ -501,8 +501,8 @@ pub const SubflowTests = struct {
         const out = try flow_codegen.renderFlowFile(allocator, entry.flow, &reg, .{ .flow_name = "uses_wrapper" });
         defer allocator.free(out);
         // Scalar result — never a `.dealt` field access.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "n1_result.dealt") == null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "return n1_result;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "n1_result.dealt") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "return n1_result;") != null);
 
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
@@ -751,9 +751,9 @@ pub const SubflowTests = struct {
         const out = try flow_codegen.renderFlowFile(allocator, entry.flow, &reg, .{ .flow_name = "scoring" });
         defer allocator.free(out);
         // The entry `pub fn` returns the Output's declared type.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub fn onCall(game: anytype, base: f32) f32 {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub fn onCall(game: anytype, base: f32) f32 {") != null);
         // …and emits the return statement reading the wired pin.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "return n1_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "return n1_value;") != null);
 
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
@@ -791,10 +791,10 @@ pub const SubflowTests = struct {
 
         const out = try flow_codegen.renderFlowFile(allocator, entry.flow, &reg, .{ .flow_name = "stats" });
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const onCall_Result = struct {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub fn onCall(game: anytype, base: f32) onCall_Result {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, ".hp = n1_value,") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, ".mp = n1_value,") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const onCall_Result = struct {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub fn onCall(game: anytype, base: f32) onCall_Result {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, ".hp = n1_value,") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, ".mp = n1_value,") != null);
 
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
@@ -844,8 +844,8 @@ pub const SubflowTests = struct {
 
         const out = try flow_codegen.renderFlowFile(allocator, l_entry.flow, &reg, .{ .flow_name = "uses_odd" });
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "hit_points: f32") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_2nd: f32") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "hit_points: f32") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_2nd: f32") != null);
 
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);

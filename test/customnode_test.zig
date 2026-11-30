@@ -119,7 +119,7 @@ pub const CustomNodeTests = struct {
 
         // Reporter shape: binds result to `n3_value`, qualified decl
         // path, both arg pins resolve to their wired producers.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n3_value = @TypeOf(game_mod.PluginFlowNodes.my_helpers__score).impl(game, n1_value, n2_value);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n3_value = @TypeOf(game_mod.PluginFlowNodes.my_helpers__score).impl(game, n1_value, n2_value);") != null);
     }
 
     test "codegen lowers a void-returning CustomNode (command form)" {
@@ -155,10 +155,10 @@ pub const CustomNodeTests = struct {
         defer allocator.free(out);
 
         // Command shape: bare statement (no `const n2_value =` binding).
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "@TypeOf(game_mod.PluginFlowNodes.box2d__apply_impulse).impl(game, n1_value);") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n2_value =") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "@TypeOf(game_mod.PluginFlowNodes.box2d__apply_impulse).impl(game, n1_value);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n2_value =") == null);
         // No discard line — there is no `n2_value` to discard.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_ = n2_value;") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_ = n2_value;") == null);
     }
 
     test "codegen rejects unknown CustomNode name with UnknownFlowNode" {
@@ -245,10 +245,10 @@ pub const CustomNodeTests = struct {
         defer allocator.free(out);
 
         // The handler struct + dispatch method are emitted as usual.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub const FlowEventHandler = struct") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub fn box2d__collision_begin(self: *@This()") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub const FlowEventHandler = struct") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub fn box2d__collision_begin(self: *@This()") != null);
         // The void CustomNode body — bare statement, no result binding.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "@TypeOf(game_mod.PluginFlowNodes.my_helpers__log_it).impl(game);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "@TypeOf(game_mod.PluginFlowNodes.my_helpers__log_it).impl(game);") != null);
 
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
@@ -294,8 +294,8 @@ pub const CustomNodeTests = struct {
         );
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = @TypeOf(game_mod.PluginFlowNodes.my_helpers__score).impl(game);") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n3_result = n1_value + n2_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = @TypeOf(game_mod.PluginFlowNodes.my_helpers__score).impl(game);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n3_result = n1_value + n2_value;") != null);
     }
 
     // RFC-FLOW-VOCABULARY §3 Migration — the v1 → v2 converter tests
@@ -336,7 +336,7 @@ pub const CustomNodeTests = struct {
         );
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = @TypeOf(game_mod.PluginFlowNodes.my_helpers__score).impl(game);") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_ = n1_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = @TypeOf(game_mod.PluginFlowNodes.my_helpers__score).impl(game);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_ = n1_value;") != null);
     }
 };

@@ -255,13 +255,13 @@ pub fn parseVariableDefault(a: std.mem.Allocator, v: std.json.Value) ![]const u8
     return switch (v) {
         .null => try a.dupe(u8, "null"),
         .bool => |b| if (b) "true" else "false",
-        .integer => |n| try std.fmt.allocPrint(a, "{d}", .{n}),
-        .float => |f| try std.fmt.allocPrint(a, "{d}", .{f}),
+        .integer => |n| try a.print("{d}", .{n}),
+        .float => |f| try a.print("{d}", .{f}),
         .number_string => |s| try a.dupe(u8, s),
         // A JSON string becomes a Zig string literal — quote it. This
         // also covers the enum-tag-as-string pattern (`"idle"` →
         // `"idle"` in the Zig source; the consumer types it).
-        .string => |s| try std.fmt.allocPrint(a, "\"{f}\"", .{std.zig.fmtString(s)}),
+        .string => |s| try a.print("\"{f}\"", .{std.zig.fmtString(s)}),
         else => error.MalformedFlow,
     };
 }
@@ -296,11 +296,11 @@ pub fn buildParams(a: std.mem.Allocator, maybe: ?std.json.Value) ![]Param {
 pub fn parseParamLiteral(a: std.mem.Allocator, v: std.json.Value) ![]const u8 {
     return switch (v) {
         .bool => |b| if (b) "true" else "false",
-        .integer => |n| try std.fmt.allocPrint(a, "{d}", .{n}),
-        .float => |f| try std.fmt.allocPrint(a, "{d}", .{f}),
+        .integer => |n| try a.print("{d}", .{n}),
+        .float => |f| try a.print("{d}", .{f}),
         .number_string => |s| try a.dupe(u8, s),
         // A JSON string becomes a Zig string literal — quote it.
-        .string => |s| try std.fmt.allocPrint(a, "\"{f}\"", .{std.zig.fmtString(s)}),
+        .string => |s| try a.print("\"{f}\"", .{std.zig.fmtString(s)}),
         // null / array / object literals are deferred (RFC open Q 2).
         else => error.MalformedFlow,
     };
@@ -389,15 +389,17 @@ pub fn buildNodeKind(a: std.mem.Allocator, type_name: []const u8, o: std.json.Ob
     } else if (std.mem.eql(u8, type_name, "Param")) {
         return .{ .Param = .{ .param = try reqStr(a, o, "param") } };
     } else if (std.mem.eql(u8, type_name, "Output")) {
-        return .{ .Output = .{
-            .name = try reqStr(a, o, "name"),
-            // `value_type`, not `type` — `type` is the node-kind
-            // discriminator field and JSON forbids duplicate keys.
-            .type = if (o.get("value_type")) |tv|
-                (if (tv == .string) try a.dupe(u8, tv.string) else return error.MalformedFlow)
-            else
-                "f32",
-        } };
+        return .{
+            .Output = .{
+                .name = try reqStr(a, o, "name"),
+                // `value_type`, not `type` — `type` is the node-kind
+                // discriminator field and JSON forbids duplicate keys.
+                .type = if (o.get("value_type")) |tv|
+                    (if (tv == .string) try a.dupe(u8, tv.string) else return error.MalformedFlow)
+                else
+                    "f32",
+            },
+        };
     } else if (std.mem.eql(u8, type_name, "Subflow")) {
         return .{ .Subflow = .{
             .flow = try reqStr(a, o, "flow"),
@@ -573,8 +575,8 @@ pub fn literalValue(a: std.mem.Allocator, o: std.json.ObjectMap) ![]const u8 {
     const v = o.get("value") orelse return error.MalformedFlow;
     return switch (v) {
         .string => |s| try a.dupe(u8, s),
-        .integer => |n| try std.fmt.allocPrint(a, "{d}", .{n}),
-        .float => |f| try std.fmt.allocPrint(a, "{d}", .{f}),
+        .integer => |n| try a.print("{d}", .{n}),
+        .float => |f| try a.print("{d}", .{f}),
         .number_string => |s| try a.dupe(u8, s),
         .bool => |b| if (b) "true" else "false",
         else => error.MalformedFlow,

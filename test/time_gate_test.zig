@@ -70,13 +70,13 @@ pub const TimeGateTests = struct {
         defer allocator.free(out);
 
         // Module-level per-node state.
-        const decl_at = std.mem.indexOf(u8, out, "pub var __once_onCall_n1: bool = false;");
+        const decl_at = std.mem.find(u8, out, "pub var __once_onCall_n1: bool = false;");
         try expect.toBeTrue(decl_at != null);
 
         // Guarded `if` lowering: test-then-set, no `else`.
-        const if_at = std.mem.indexOf(u8, out, "if (!__once_onCall_n1) {");
-        const set_at = std.mem.indexOf(u8, out, "__once_onCall_n1 = true;");
-        const body_at = std.mem.indexOf(u8, out, "out = n2_value;");
+        const if_at = std.mem.find(u8, out, "if (!__once_onCall_n1) {");
+        const set_at = std.mem.find(u8, out, "__once_onCall_n1 = true;");
+        const body_at = std.mem.find(u8, out, "out = n2_value;");
         try expect.toBeTrue(if_at != null);
         try expect.toBeTrue(set_at != null);
         try expect.toBeTrue(body_at != null);
@@ -149,14 +149,14 @@ pub const TimeGateTests = struct {
         defer allocator.free(out);
 
         // Module-level per-node state — sentinel so the gate opens first time.
-        const decl_at = std.mem.indexOf(u8, out, "pub var __cd_onCall_n1: f64 = -1e18;");
+        const decl_at = std.mem.find(u8, out, "pub var __cd_onCall_n1: f64 = -1e18;");
         try expect.toBeTrue(decl_at != null);
 
         // Clock-gated `if` lowering: compare against the host game clock,
         // then stamp it before running the body.
-        const if_at = std.mem.indexOf(u8, out, "if (game.elapsedSeconds() - __cd_onCall_n1 >= 2.5) {");
-        const stamp_at = std.mem.indexOf(u8, out, "__cd_onCall_n1 = game.elapsedSeconds();");
-        const body_at = std.mem.indexOf(u8, out, "out = n2_value;");
+        const if_at = std.mem.find(u8, out, "if (game.elapsedSeconds() - __cd_onCall_n1 >= 2.5) {");
+        const stamp_at = std.mem.find(u8, out, "__cd_onCall_n1 = game.elapsedSeconds();");
+        const body_at = std.mem.find(u8, out, "out = n2_value;");
         try expect.toBeTrue(if_at != null);
         try expect.toBeTrue(stamp_at != null);
         try expect.toBeTrue(body_at != null);
@@ -198,7 +198,7 @@ pub const TimeGateTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "cd_default" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "if (game.elapsedSeconds() - __cd_onCall_n1 >= 0) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "if (game.elapsedSeconds() - __cd_onCall_n1 >= 0) {") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -220,7 +220,7 @@ pub const TimeGateTests = struct {
         const rendered = try flow_io.renderFlowJsonc(allocator, loaded);
         defer allocator.free(rendered);
         // The inline `seconds` field survives the write.
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"seconds\": 1.5") != null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"seconds\": 1.5") != null);
 
         var roundtrip = try flow_io.parseFlow(allocator, rendered);
         defer roundtrip.deinit();
@@ -268,9 +268,9 @@ pub const TimeGateTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "once_multi" });
         defer allocator.free(out);
 
-        const if_at = std.mem.indexOf(u8, out, "if (!__once_onCall_n1) {");
-        const a_at = std.mem.indexOf(u8, out, "a = n2_value;");
-        const b_at = std.mem.indexOf(u8, out, "b = n4_value;");
+        const if_at = std.mem.find(u8, out, "if (!__once_onCall_n1) {");
+        const a_at = std.mem.find(u8, out, "a = n2_value;");
+        const b_at = std.mem.find(u8, out, "b = n4_value;");
         try expect.toBeTrue(if_at != null);
         try expect.toBeTrue(a_at != null);
         try expect.toBeTrue(b_at != null);
@@ -351,20 +351,20 @@ pub const TimeGateTests = struct {
         // TWO DISTINCT `pub var` declarations — one per flow — NOT one
         // shared `__once_n1`. The entry's gate is namespaced by `onCall`,
         // the subflow's by its sanitized function name `inner_once_sub`.
-        const entry_decl = std.mem.indexOf(u8, out, "pub var __once_onCall_n1: bool = false;");
-        const sub_decl = std.mem.indexOf(u8, out, "pub var __once_inner_once_sub_n1: bool = false;");
+        const entry_decl = std.mem.find(u8, out, "pub var __once_onCall_n1: bool = false;");
+        const sub_decl = std.mem.find(u8, out, "pub var __once_inner_once_sub_n1: bool = false;");
         try expect.toBeTrue(entry_decl != null);
         try expect.toBeTrue(sub_decl != null);
 
         // The un-namespaced name must NOT appear anywhere — the bug it
         // would mask is two gates sharing `__once_n1`.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "__once_n1") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "__once_n1") == null);
 
         // The entry function's guard references the entry var; the
         // subflow function's guard references the subflow var — DIFFERENT
         // variables, so neither gate can block the other.
-        const entry_guard = std.mem.indexOf(u8, out, "if (!__once_onCall_n1) {");
-        const sub_guard = std.mem.indexOf(u8, out, "if (!__once_inner_once_sub_n1) {");
+        const entry_guard = std.mem.find(u8, out, "if (!__once_onCall_n1) {");
+        const sub_guard = std.mem.find(u8, out, "if (!__once_inner_once_sub_n1) {");
         try expect.toBeTrue(entry_guard != null);
         try expect.toBeTrue(sub_guard != null);
         // Each guard names a different var than the other's.
@@ -423,13 +423,13 @@ pub const TimeGateTests = struct {
         const out = try flow_codegen.renderFlowFile(allocator, entry.flow, &reg, .{ .flow_name = "cd_caller" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub var __cd_onCall_n1: f64 = -1e18;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub var __cd_inner_cd_sub_n1: f64 = -1e18;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub var __cd_onCall_n1: f64 = -1e18;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub var __cd_inner_cd_sub_n1: f64 = -1e18;") != null);
         // The un-namespaced name must not survive.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "__cd_n1") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "__cd_n1") == null);
 
-        const entry_guard = std.mem.indexOf(u8, out, "if (game.elapsedSeconds() - __cd_onCall_n1 >= 2) {");
-        const sub_guard = std.mem.indexOf(u8, out, "if (game.elapsedSeconds() - __cd_inner_cd_sub_n1 >= 1) {");
+        const entry_guard = std.mem.find(u8, out, "if (game.elapsedSeconds() - __cd_onCall_n1 >= 2) {");
+        const sub_guard = std.mem.find(u8, out, "if (game.elapsedSeconds() - __cd_inner_cd_sub_n1 >= 1) {");
         try expect.toBeTrue(entry_guard != null);
         try expect.toBeTrue(sub_guard != null);
 

@@ -222,8 +222,7 @@ pub const CoercionRegistry = struct {
     /// last-write-wins shape `PluginPinStyles` dedupe uses, surfacing
     /// late-loaded plugin conventions cleanly.
     pub fn add(self: *CoercionRegistry, entry: CoercionEntry) !void {
-        const key = try std.fmt.allocPrint(
-            self.arena.allocator(),
+        const key = try self.arena.allocator().print(
             "{s}->>{s}",
             .{ entry.from_zig_type, entry.to_zig_type },
         );
@@ -235,7 +234,7 @@ pub const CoercionRegistry = struct {
     /// wire-fit rules (or refuses the wire).
     pub fn get(self: *const CoercionRegistry, from: []const u8, to: []const u8) ?CoercionEntry {
         var buf: [256]u8 = undefined;
-        const key = std.fmt.bufPrint(&buf, "{s}->>{s}", .{ from, to }) catch return null;
+        const key = std.mem.print(&buf, "{s}->>{s}", .{ from, to }) catch return null;
         return self.map.get(key);
     }
 
@@ -275,8 +274,7 @@ pub fn wrapEdgeWithCoercion(
     qualified: []const u8,
     expr: []const u8,
 ) ![]u8 {
-    return std.fmt.allocPrint(
-        alloc,
+    return alloc.print(
         "game_mod.PluginCoercions.{s}.convert({s})",
         .{ qualified, expr },
     );
