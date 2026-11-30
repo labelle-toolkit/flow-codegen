@@ -1444,13 +1444,16 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "foreach_item_only" });
         defer allocator.free(out);
 
-        // The unread `index` capture is `_`.
-        try expect.toBeTrue(std.mem.find(u8, out, "for (scores.items, 0..) |item_1, _| {") != null);
+        // The unread `index` drops the `0..` counter operand (Zig rejects
+        // discarding an unbounded counter with `_`).
+        try expect.toBeTrue(std.mem.find(u8, out, "for (scores.items) |item_1| {") != null);
 
-        try expectParses(allocator, out);
+        // AstGen, not just a parse: the old `|item, _|` form parsed fine but
+        // failed `zig ast-check` ("discard of unbounded counter").
+        try helpers.expectAstGenOk(allocator, out);
     }
 
-    test "ForEach with a body that reads neither capture emits both as _" {
+    test "ForEach with a body that reads neither capture emits a single _ capture and no counter" {
         const allocator = std.testing.allocator;
         const src =
             \\{
@@ -1471,9 +1474,11 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "foreach_neither" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.find(u8, out, "for (scores.items, 0..) |_, _| {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "for (scores.items) |_| {") != null);
 
-        try expectParses(allocator, out);
+        // AstGen, not just a parse: the old `|item, _|` form parsed fine but
+        // failed `zig ast-check` ("discard of unbounded counter").
+        try helpers.expectAstGenOk(allocator, out);
     }
 
     test "a collection name colliding with a variable is rejected" {
