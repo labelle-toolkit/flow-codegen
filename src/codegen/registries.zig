@@ -222,11 +222,7 @@ pub const CoercionRegistry = struct {
     /// last-write-wins shape `PluginPinStyles` dedupe uses, surfacing
     /// late-loaded plugin conventions cleanly.
     pub fn add(self: *CoercionRegistry, entry: CoercionEntry) !void {
-        const key = try std.fmt.allocPrint(
-            self.arena.allocator(),
-            "{s}->>{s}",
-            .{ entry.from_zig_type, entry.to_zig_type },
-        );
+        const key = try self.arena.allocator().print("{s}->>{s}", .{ entry.from_zig_type, entry.to_zig_type });
         try self.map.put(key, entry);
     }
 

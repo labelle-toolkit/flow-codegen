@@ -257,7 +257,7 @@ pub fn writeNodeBody(
         // A `DEBUG`-mode print is emitted after the change so the
         // running counter is visible without a sidecar `.zig` (the
         // RFC's goal: collapse `setTotal`'s `std.debug.print` into
-        // the codegen itself). `builtin.mode == .Debug` keeps release
+        // the codegen itself). `builtin.mode == .debug` keeps release
         // builds silent. The format `{s}: {d}\n` uses the variable
         // name as the label — matches the "counts ball hits live"
         // verification format.
@@ -269,7 +269,7 @@ pub fn writeNodeBody(
                 .{ b.name, by_expr },
             );
             try w.print(
-                "    if (@import(\"builtin\").mode == .Debug) std.debug.print(\"{s}: {{d}}\\n\", .{{{s}}});\n",
+                "    if (@import(\"builtin\").mode == .debug) std.debug.print(\"{s}: {{d}}\\n\", .{{{s}}});\n",
                 .{ b.name, b.name },
             );
         },
@@ -664,7 +664,7 @@ pub fn writeNodeBody(
         .Switch => unreachable,
         // `Log` (flow-codegen#20) — Debug-gated `std.debug.print`, the
         // first-class promotion of the `log_i32` CustomNode. Mirrors
-        // `ChangeVariable`'s `if (@import("builtin").mode == .Debug)
+        // `ChangeVariable`'s `if (@import("builtin").mode == .debug)
         // std.debug.print(...)` style. The author-controlled `label` is
         // escaped into the Zig format string by `escapeLogLabel` (Zig
         // string-literal escaping via `std.zig.fmtString`, plus
@@ -675,12 +675,12 @@ pub fn writeNodeBody(
             const safe_label = try escapeLogLabel(scratch, b.label);
             if (try ctx.resolveInput(scratch, node, "value")) |value_expr| {
                 try w.print(
-                    "    if (@import(\"builtin\").mode == .Debug) std.debug.print(\"{s}: {{any}}\\n\", .{{{s}}});\n",
+                    "    if (@import(\"builtin\").mode == .debug) std.debug.print(\"{s}: {{any}}\\n\", .{{{s}}});\n",
                     .{ safe_label, value_expr },
                 );
             } else {
                 try w.print(
-                    "    if (@import(\"builtin\").mode == .Debug) std.debug.print(\"{s}\\n\", .{{}});\n",
+                    "    if (@import(\"builtin\").mode == .debug) std.debug.print(\"{s}\\n\", .{{}});\n",
                     .{safe_label},
                 );
             }
@@ -708,7 +708,7 @@ pub fn writeNodeBody(
             const safe_template = try escapeZigStringBody(scratch, b.template);
             const arity = countCallArgs(ctx.flow, node.id);
             try w.print(
-                "    const n{d}_value: []const u8 = std.fmt.allocPrint(game.allocator, \"{s}\", .{{",
+                "    const n{d}_value: []const u8 = game.allocator.print(\"{s}\", .{{",
                 .{ node.id, safe_template },
             );
             var i: usize = 0;
@@ -768,7 +768,7 @@ pub fn writeNodeBody(
         .IntToString, .FloatToString => {
             const value_expr = (try ctx.resolveInput(scratch, node, "value")) orelse return error.DanglingPin;
             try w.print(
-                "    const n{d}_value: []const u8 = std.fmt.allocPrint(game.allocator, \"{{d}}\", .{{{s}}}) catch \"\";\n",
+                "    const n{d}_value: []const u8 = game.allocator.print(\"{{d}}\", .{{{s}}}) catch \"\";\n",
                 .{ node.id, value_expr },
             );
         },
