@@ -161,11 +161,16 @@ pub fn parseFlow(allocator: std.mem.Allocator, raw: []const u8) !LoadedFlow {
     // `std.zon.parse.fromSlice` needs a sentinel-terminated slice for
     // its tokenizer. Copy into the arena so the parsed string slices
     // borrow lifetime from us.
-    const source = try arena_alloc.dupeZ(u8, raw);
+    const source = try arena_alloc.dupeSentinel(u8, raw, 0);
 
-    var diag: std.zon.parse.Diagnostics = .{};
-    defer diag.deinit(arena_alloc);
-    const parsed = try std.zon.parse.fromSliceAlloc(Flow, arena_alloc, source, &diag, .{
+    // `Diagnostics` is initialized by the parser and owned by the arena
+    // (`Options.arena`), so it needs no `deinit` of its own.
+    var diag: std.zon.parse.Diagnostics = undefined;
+    const parsed = try std.zon.parse.fromSlice(Flow, .{
+        .gpa = allocator,
+        .arena = arena_alloc,
+        .source = source,
+        .diagnostics = &diag,
         .ignore_unknown_fields = true,
     });
 

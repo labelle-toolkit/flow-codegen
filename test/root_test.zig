@@ -899,7 +899,7 @@ pub const FlowCodegenTests = struct {
         defer allocator.free(z);
         @memcpy(z[0..out.len], out);
 
-        var ast = try std.zig.Ast.parse(allocator, z, .zig);
+        var ast = try std.zig.Ast.parse(allocator, z, .{ .mode = .zig });
         defer ast.deinit(allocator);
         if (ast.errors.len != 0) {
             std.debug.print("emitted Zig didn't parse:\n{s}\n", .{out});
