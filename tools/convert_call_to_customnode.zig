@@ -244,7 +244,7 @@ fn writeStderrFmt(
     comptime fmt: []const u8,
     args: anytype,
 ) !void {
-    const msg = try std.fmt.allocPrint(allocator, fmt, args);
+    const msg = try allocator.print(fmt, args);
     defer allocator.free(msg);
     try writeStderr(io, msg);
 }

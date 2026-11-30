@@ -35,9 +35,9 @@ pub const FlowCodegenTests = struct {
         , "entry_with_param");
         defer allocator.free(out);
         // The entry `pub fn` declares the param as a fn argument.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub fn onCall(game: anytype, damage: f32) void") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub fn onCall(game: anytype, damage: f32) void") != null);
         // The Param node reads the in-scope argument.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = damage;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = damage;") != null);
 
         // The emitted Zig must parse.
         const z = try allocator.allocSentinel(u8, out.len, 0);
@@ -58,7 +58,7 @@ pub const FlowCodegenTests = struct {
             \\}
         , "lit");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = 1.5;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = 1.5;") != null);
     }
 
     test "renders BinOp with both inputs connected" {
@@ -78,7 +78,7 @@ pub const FlowCodegenTests = struct {
             \\}
         , "sub");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n3_result = n1_value - n2_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n3_result = n1_value - n2_value;") != null);
     }
 
     test "renders BinOp with disconnected pins defaulting to 0" {
@@ -90,7 +90,7 @@ pub const FlowCodegenTests = struct {
             \\}
         , "binop");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n2_result = 0 * 0;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n2_result = 0 * 0;") != null);
     }
 
     test "renders Compare into a bool comparison (flow-codegen#7)" {
@@ -110,7 +110,7 @@ pub const FlowCodegenTests = struct {
             \\}
         , "cmp");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n3_result = n1_value < n2_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n3_result = n1_value < n2_value;") != null);
     }
 
     test "renders Logic and over two bool inputs (flow-codegen#7)" {
@@ -130,7 +130,7 @@ pub const FlowCodegenTests = struct {
             \\}
         , "logic");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n3_result = n1_value and n2_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n3_result = n1_value and n2_value;") != null);
     }
 
     test "renders Logic not as a unary negation (flow-codegen#7)" {
@@ -148,7 +148,7 @@ pub const FlowCodegenTests = struct {
             \\}
         , "lnot");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n2_result = !n1_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n2_result = !n1_value;") != null);
     }
 
     test "renders GetComponent node with component @import" {
@@ -168,8 +168,8 @@ pub const FlowCodegenTests = struct {
             \\}
         , "get");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n3_value = game.getComponent(n4_value, Position) orelse return;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const Position = @import(\"../../components/Position.zig\").Position;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n3_value = game.getComponent(n4_value, Position) orelse return;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const Position = @import(\"../../components/Position.zig\").Position;") != null);
     }
 
     test "renders SetField sourced from a Literal" {
@@ -189,7 +189,7 @@ pub const FlowCodegenTests = struct {
             \\}
         , "setf");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.setField(Position, .x, n6_value, n4_value);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.setField(Position, .x, n6_value, n4_value);") != null);
     }
 
     test "lifecycle GetComponent with a wired entity pin uses the wired expression" {
@@ -215,10 +215,10 @@ pub const FlowCodegenTests = struct {
         // `entity` — even though the OnCreate parameter is named
         // `self` (which would have triggered a `const entity = self;`
         // back-compat binding in the unwired case).
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.getComponent(n1_value, Position)") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.getComponent(n1_value, Position)") != null);
         // No back-compat `entity` binding: every entity-scoped node
         // here wires its pin, so the lifecycle binding is suppressed.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const entity = self;") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const entity = self;") == null);
 
         // Sanity: the emitted Zig must parse.
         const z = try allocator.allocSentinel(u8, out.len, 0);
@@ -249,7 +249,7 @@ pub const FlowCodegenTests = struct {
             \\}
         , "wired_set");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.setField(Position, .x, n1_value, n2_value);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.setField(Position, .x, n1_value, n2_value);") != null);
     }
 
     // Phase 6 (RFC-FLOW-VOCABULARY): the formerly-here "mixed wired /
@@ -278,7 +278,7 @@ pub const FlowCodegenTests = struct {
             \\}
         , "oncall_wired");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.getComponent(n1_value, Position)") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.getComponent(n1_value, Position)") != null);
 
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
@@ -311,20 +311,20 @@ pub const FlowCodegenTests = struct {
 
         // The mechanical `.` → `__` qualified-tag mapping (matches the
         // codegen at `labelle-assembler/src/main_zig.zig:525`).
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "@FieldType(PluginEvents, \"box2d__collision_begin\")") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "@FieldType(PluginEvents, \"box2d__collision_begin\")") != null);
         // The handler struct + the dispatch method named after the tag.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub const FlowEventHandler = struct") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game_ptr: *anyopaque = undefined") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub fn box2d__collision_begin(self: *@This(), payload: __EvPayload) void") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub const FlowEventHandler = struct") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game_ptr: *anyopaque = undefined") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub fn box2d__collision_begin(self: *@This(), payload: __EvPayload) void") != null);
         // The `*Game` downcast — the existing `game_ptr` contract every
         // shipped engine hook handler already uses
         // (`labelle-engine/src/game.zig:419-429`).
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "@ptrCast(@alignCast(self.game_ptr))") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "@ptrCast(@alignCast(self.game_ptr))") != null);
         // No legacy `flowEvent` callback or `pub fn setup` — the new
         // form does NOT install into a `?*const fn` slot; the assembler
         // (phase 4) wires the struct into `GameHooks` receiver tuple.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "fn flowEvent(") == null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub fn setup(") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "fn flowEvent(") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub fn setup(") == null);
 
         // Generated Zig parses cleanly.
         const z = try allocator.allocSentinel(u8, out.len, 0);
@@ -357,7 +357,7 @@ pub const FlowCodegenTests = struct {
         // The wired entity expression flows into the GetComponent call —
         // exactly the RFC §9 entity-pin behaviour the lifecycle path
         // already uses.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.getComponent(n1_value, Position)") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.getComponent(n1_value, Position)") != null);
     }
 
     test "new-form OnEvent codegen rejects an unwired entity-scoped node" {
@@ -403,12 +403,12 @@ pub const FlowCodegenTests = struct {
         // Buffered (`emit`, not `emitSync`) — the default every #422
         // use site picks, and the RFC's pick to keep re-entrancy from
         // a flow body emitting mid-tick out of the picture.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.emit(.{ .my_game__fired = .{") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, ".attacker = n1_value,") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.emit(.{ .my_game__fired = .{") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, ".attacker = n1_value,") != null);
         // No output pin — `Emit` is a statement, not an expression.
         // The `discardUnconsumedResult` skip and `primaryOutputPin =
         // ""` are pinned by the absence of an `_ = n2_<pin>;` line.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_ = n2_") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_ = n2_") == null);
 
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
@@ -431,7 +431,7 @@ pub const FlowCodegenTests = struct {
             \\}
         , "emit_bare");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.emit(.{ .my_game__bare = .{} });") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.emit(.{ .my_game__bare = .{} });") != null);
     }
 
     test "topo-sorts dependent nodes correctly" {
@@ -453,9 +453,9 @@ pub const FlowCodegenTests = struct {
             \\}
         , "topo");
         defer allocator.free(out);
-        const lit = std.mem.indexOf(u8, out, "const n3_value = 5;").?;
-        const bin = std.mem.indexOf(u8, out, "const n2_result = n3_value + 0;").?;
-        const set = std.mem.indexOf(u8, out, "game.setField(Position, .x, n4_value, n2_result);").?;
+        const lit = std.mem.find(u8, out, "const n3_value = 5;").?;
+        const bin = std.mem.find(u8, out, "const n2_result = n3_value + 0;").?;
+        const set = std.mem.find(u8, out, "game.setField(Position, .x, n4_value, n2_result);").?;
         try expect.toBeTrue(lit < bin);
         try expect.toBeTrue(bin < set);
     }
@@ -529,8 +529,8 @@ pub const FlowCodegenTests = struct {
             \\}
         , "pulse");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_p.emitNodeEntered(\"pulse\", 10) catch {};") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_p.emitNodeEntered(\"pulse\", 20) catch {};") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_p.emitNodeEntered(\"pulse\", 10) catch {};") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_p.emitNodeEntered(\"pulse\", 20) catch {};") != null);
     }
 
     test "namespaced component type surfaces NamespacedComponentType" {

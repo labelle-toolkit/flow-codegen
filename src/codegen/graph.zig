@@ -99,7 +99,7 @@ pub const GraphContext = struct {
         // `index` emit inside the `while` block, where `i_<id>` is in
         // scope. (`ForRange` exposes no other output pin.)
         if (producer.kind == .ForRange and std.mem.eql(u8, edge.from.pin, "index")) {
-            return try std.fmt.allocPrint(alloc, "i_{d}", .{producer.id});
+            return try alloc.print("i_{d}", .{producer.id});
         }
 
         // A `ForEach`'s `item` / `index` output pins ARE the `for` loop
@@ -108,10 +108,10 @@ pub const GraphContext = struct {
         // bindings. Body nodes that read them emit inside the `for` block,
         // where the captures are in scope (mirrors `ForRange.index`).
         if (producer.kind == .ForEach and std.mem.eql(u8, edge.from.pin, "item")) {
-            return try std.fmt.allocPrint(alloc, "item_{d}", .{producer.id});
+            return try alloc.print("item_{d}", .{producer.id});
         }
         if (producer.kind == .ForEach and std.mem.eql(u8, edge.from.pin, "index")) {
-            return try std.fmt.allocPrint(alloc, "idx_{d}", .{producer.id});
+            return try alloc.print("idx_{d}", .{producer.id});
         }
 
         // A `MapForEach`'s `key` / `value` output pins ARE the hash-map
@@ -121,24 +121,22 @@ pub const GraphContext = struct {
         // `n<id>_…` bindings. Body nodes that read them emit inside the
         // loop body where the capture is in scope (mirrors `ForEach`).
         if (producer.kind == .MapForEach and std.mem.eql(u8, edge.from.pin, "key")) {
-            return try std.fmt.allocPrint(alloc, "entry_{d}.key_ptr.*", .{producer.id});
+            return try alloc.print("entry_{d}.key_ptr.*", .{producer.id});
         }
         if (producer.kind == .MapForEach and std.mem.eql(u8, edge.from.pin, "value")) {
-            return try std.fmt.allocPrint(alloc, "entry_{d}.value_ptr.*", .{producer.id});
+            return try alloc.print("entry_{d}.value_ptr.*", .{producer.id});
         }
 
         const primary = primaryOutputPin(producer.kind);
         if (primary.len != 0 and std.mem.eql(u8, edge.from.pin, primary)) {
-            return try std.fmt.allocPrint(
-                alloc,
+            return try alloc.print(
                 "n{d}_{s}",
                 .{ producer.id, primary },
             );
         }
         switch (producer.kind) {
             // GetComponent: non-`value` pins are field accesses.
-            .GetComponent => return try std.fmt.allocPrint(
-                alloc,
+            .GetComponent => return try alloc.print(
                 "n{d}_value.{s}",
                 .{ producer.id, edge.from.pin },
             ),
@@ -171,14 +169,13 @@ pub const GraphContext = struct {
         if (!matched) return error.UnknownPin;
 
         if (output_count == 1) {
-            return try std.fmt.allocPrint(alloc, "n{d}_result", .{producer.id});
+            return try alloc.print("n{d}_result", .{producer.id});
         }
         // Multi-output: field name is the sanitized Output name, to
         // match the generated `<symbol>_Result` struct fields.
         const field = try sanitizeSymbol(alloc, pin);
         defer alloc.free(field);
-        return try std.fmt.allocPrint(
-            alloc,
+        return try alloc.print(
             "n{d}_result.{s}",
             .{ producer.id, field },
         );

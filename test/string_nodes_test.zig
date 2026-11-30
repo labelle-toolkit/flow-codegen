@@ -56,13 +56,13 @@ pub const StringNodeTests = struct {
 
         // Exact bind-to-local lowering: typed args in declared order,
         // placeholders verbatim, game-lifetime alloc, safe empty fallback.
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
             "const n3_value: []const u8 = std.fmt.allocPrint(game.allocator, \"{s}={d}\", .{n1_value, n2_value}) catch \"\";",
         ) != null);
         // It is a reporter consumed by the Output — returned, not discarded.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "return n3_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "return n3_value;") != null);
 
         try expectAstGenOk(allocator, out);
     }
@@ -96,7 +96,7 @@ pub const StringNodeTests = struct {
         defer allocator.free(out);
 
         // arg0=n1, arg1=n2, arg2=n3 — ordered by index, not edge order.
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
             "std.fmt.allocPrint(game.allocator, \"{d}-{d}-{d}\", .{n1_value, n2_value, n3_value}) catch \"\";",
@@ -153,7 +153,7 @@ pub const StringNodeTests = struct {
 
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "fmt_empty" });
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
             "const n1_value: []const u8 = std.fmt.allocPrint(game.allocator, \"\", .{}) catch \"\";",
@@ -191,7 +191,7 @@ pub const StringNodeTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "concat_demo" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
             "const n3_value: []const u8 = std.mem.concat(game.allocator, u8, &.{n1_value, n2_value}) catch \"\";",
@@ -225,12 +225,12 @@ pub const StringNodeTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "concat_one" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
             "const n2_value: []const u8 = game.allocator.dupe(u8, n1_value) catch \"\";",
         ) != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "std.mem.concat") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "std.mem.concat") == null);
 
         try expectAstGenOk(allocator, out);
     }
@@ -257,12 +257,12 @@ pub const StringNodeTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "concat_zero" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
             "const n1_value: []const u8 = \"\";",
         ) != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "std.mem.concat") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "std.mem.concat") == null);
 
         try expectAstGenOk(allocator, out);
     }
@@ -319,7 +319,7 @@ pub const StringNodeTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "i2s_demo" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
             "const n2_value: []const u8 = std.fmt.allocPrint(game.allocator, \"{d}\", .{n1_value}) catch \"\";",
@@ -380,7 +380,7 @@ pub const StringNodeTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "f2s_demo" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
             "const n2_value: []const u8 = std.fmt.allocPrint(game.allocator, \"{d}\", .{n1_value}) catch \"\";",
@@ -448,8 +448,8 @@ pub const StringNodeTests = struct {
 
         // Exactly one allocPrint binding for the Format.
         const needle = "std.fmt.allocPrint(game.allocator,";
-        const first = std.mem.indexOf(u8, out, needle) orelse return error.TestExpectedNeedle;
-        try expect.toBeTrue(std.mem.indexOfPos(u8, out, first + needle.len, needle) == null);
+        const first = std.mem.find(u8, out, needle) orelse return error.TestExpectedNeedle;
+        try expect.toBeTrue(std.mem.findPos(u8, out, first + needle.len, needle) == null);
 
         try expectAstGenOk(allocator, out);
     }

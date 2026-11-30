@@ -14,7 +14,7 @@ pub const JsoncTests = struct {
         defer a.free(out);
         // The `//` inside the string survives; the trailing `,` and
         // the line comment become spaces.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "\"a//b\"") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "// end") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "\"a//b\"") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "// end") == null);
     }
 };

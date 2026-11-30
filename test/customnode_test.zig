@@ -115,7 +115,7 @@ pub const CustomNodeTests = struct {
 
         // Reporter shape: binds result to `n3_value`, qualified decl
         // path, both arg pins resolve to their wired producers.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n3_value = __flowReport(@TypeOf(game_mod.PluginFlowNodes.my_helpers__score).impl, .{ game, n1_value, n2_value });") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n3_value = __flowReport(@TypeOf(game_mod.PluginFlowNodes.my_helpers__score).impl, .{ game, n1_value, n2_value });") != null);
     }
 
     test "codegen lowers a void-returning CustomNode (command form)" {
@@ -151,10 +151,10 @@ pub const CustomNodeTests = struct {
 
         // Command shape: bare statement (no `const n2_value =` binding),
         // routed through the `__flowCommand` error-policy adapter (#27).
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "__flowCommand(@TypeOf(game_mod.PluginFlowNodes.box2d__apply_impulse).impl, .{ game, n1_value });") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n2_value =") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "__flowCommand(@TypeOf(game_mod.PluginFlowNodes.box2d__apply_impulse).impl, .{ game, n1_value });") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n2_value =") == null);
         // No discard line — there is no `n2_value` to discard.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_ = n2_value;") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_ = n2_value;") == null);
     }
 
     test "codegen rejects unknown CustomNode name with UnknownFlowNode" {
@@ -239,10 +239,10 @@ pub const CustomNodeTests = struct {
         defer allocator.free(out);
 
         // The handler struct + dispatch method are emitted as usual.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub const FlowEventHandler = struct") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub fn box2d__collision_begin(self: *@This()") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub const FlowEventHandler = struct") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub fn box2d__collision_begin(self: *@This()") != null);
         // The void CustomNode body — command adapter, no result binding.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "__flowCommand(@TypeOf(game_mod.PluginFlowNodes.my_helpers__log_it).impl, .{ game });") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "__flowCommand(@TypeOf(game_mod.PluginFlowNodes.my_helpers__log_it).impl, .{ game });") != null);
 
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
@@ -287,8 +287,8 @@ pub const CustomNodeTests = struct {
         );
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = __flowReport(@TypeOf(game_mod.PluginFlowNodes.my_helpers__score).impl, .{ game });") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n3_result = n1_value + n2_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = __flowReport(@TypeOf(game_mod.PluginFlowNodes.my_helpers__score).impl, .{ game });") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n3_result = n1_value + n2_value;") != null);
     }
 
     // RFC-FLOW-VOCABULARY §3 Migration — the v1 → v2 converter tests
@@ -328,8 +328,8 @@ pub const CustomNodeTests = struct {
         );
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = __flowReport(@TypeOf(game_mod.PluginFlowNodes.my_helpers__score).impl, .{ game });") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_ = n1_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = __flowReport(@TypeOf(game_mod.PluginFlowNodes.my_helpers__score).impl, .{ game });") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_ = n1_value;") != null);
     }
 
     test "fallible !void command lowers through the __flowCommand adapter" {
@@ -370,12 +370,12 @@ pub const CustomNodeTests = struct {
         defer allocator.free(out);
 
         // The call routes through the command adapter (no result binding).
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "__flowCommand(@TypeOf(game_mod.PluginFlowNodes.box2d__apply_impulse).impl, .{ game, n1_value });") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n2_value =") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "__flowCommand(@TypeOf(game_mod.PluginFlowNodes.box2d__apply_impulse).impl, .{ game, n1_value });") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n2_value =") == null);
         // The adapter is emitted, with the best-effort log-and-continue
         // policy for the fallible branch.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "inline fn __flowCommand(comptime f: anytype, args: anytype) void {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "@call(.auto, f, args) catch |__err|") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "inline fn __flowCommand(comptime f: anytype, args: anytype) void {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "@call(.auto, f, args) catch |__err|") != null);
         // The whole generated file (adapters + call site) is valid Zig
         // through AstGen, not merely parseable.
         try helpers.expectAstGenOk(allocator, out);
@@ -422,12 +422,12 @@ pub const CustomNodeTests = struct {
 
         // The reporter binds the adapter's unwrapped result and chains into
         // the downstream BinOp — proving the value is a plain `T`, not `!T`.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n2_value = __flowReport(@TypeOf(game_mod.PluginFlowNodes.my_helpers__roll).impl, .{ game, n1_value });") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n4_result = n2_value + n3_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n2_value = __flowReport(@TypeOf(game_mod.PluginFlowNodes.my_helpers__roll).impl, .{ game, n1_value });") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n4_result = n2_value + n3_value;") != null);
         // The reporter adapter + its payload-type helper are emitted with
         // the fail-fast unwrap policy.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "inline fn __flowReport(comptime f: anytype, args: anytype) __FlowNodePayload(f) {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "std.debug.panic(\"flow reporter node failed") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "inline fn __flowReport(comptime f: anytype, args: anytype) __FlowNodePayload(f) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "std.debug.panic(\"flow reporter node failed") != null);
         try helpers.expectAstGenOk(allocator, out);
     }
 };

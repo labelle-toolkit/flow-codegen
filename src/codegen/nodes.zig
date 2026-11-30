@@ -52,7 +52,7 @@ pub fn writeNodeBody(
             );
         },
         .SetField => |b| {
-            const dot = std.mem.lastIndexOfScalar(u8, b.target, '.') orelse return error.UnknownPin;
+            const dot = std.mem.findScalarLast(u8, b.target, '.') orelse return error.UnknownPin;
             const type_name = b.target[0..dot];
             const field_name = b.target[dot + 1 ..];
             const value_expr = (try ctx.resolveInput(scratch, node, "value")) orelse return error.DanglingPin;
@@ -138,7 +138,7 @@ pub fn writeNodeBody(
             while (i < arity) : (i += 1) {
                 if (i > 0) try w.writeAll(", ");
                 var buf: [16]u8 = undefined;
-                const pin = std.fmt.bufPrint(&buf, "arg{d}", .{i}) catch unreachable;
+                const pin = std.mem.print(&buf, "arg{d}", .{i}) catch unreachable;
                 const expr = (try ctx.resolveInput(scratch, node, pin)) orelse
                     try scratch.dupe(u8, "undefined");
                 try w.writeAll(expr);
@@ -437,7 +437,7 @@ pub fn writeNodeBody(
             while (i < arity) : (i += 1) {
                 try w.writeAll(", ");
                 var buf: [16]u8 = undefined;
-                const pin = std.fmt.bufPrint(&buf, "arg{d}", .{i}) catch unreachable;
+                const pin = std.mem.print(&buf, "arg{d}", .{i}) catch unreachable;
                 const expr = (try ctx.resolveInput(scratch, node, pin)) orelse
                     try scratch.dupe(u8, "undefined");
                 try w.writeAll(expr);
@@ -642,7 +642,7 @@ pub fn writeNodeBody(
             var i: usize = 0;
             while (i < arity) : (i += 1) {
                 var buf: [16]u8 = undefined;
-                const pin = std.fmt.bufPrint(&buf, "case{d}", .{i}) catch unreachable;
+                const pin = std.mem.print(&buf, "case{d}", .{i}) catch unreachable;
                 const expr = (try ctx.resolveInput(scratch, node, pin)) orelse
                     try scratch.dupe(u8, "0");
                 last_case = expr;
@@ -715,7 +715,7 @@ pub fn writeNodeBody(
             while (i < arity) : (i += 1) {
                 if (i > 0) try w.writeAll(", ");
                 var buf: [16]u8 = undefined;
-                const pin = std.fmt.bufPrint(&buf, "arg{d}", .{i}) catch unreachable;
+                const pin = std.mem.print(&buf, "arg{d}", .{i}) catch unreachable;
                 const expr = (try ctx.resolveInput(scratch, node, pin)) orelse
                     try scratch.dupe(u8, "undefined");
                 try w.writeAll(expr);
@@ -751,7 +751,7 @@ pub fn writeNodeBody(
                 while (i < arity) : (i += 1) {
                     if (i > 0) try w.writeAll(", ");
                     var buf: [16]u8 = undefined;
-                    const pin = std.fmt.bufPrint(&buf, "arg{d}", .{i}) catch unreachable;
+                    const pin = std.mem.print(&buf, "arg{d}", .{i}) catch unreachable;
                     const expr = (try ctx.resolveInput(scratch, node, pin)) orelse
                         try scratch.dupe(u8, "undefined");
                     try w.writeAll(expr);
@@ -818,7 +818,7 @@ pub fn escapeLogLabel(alloc: std.mem.Allocator, label: []const u8) ![]const u8 {
 /// the output came verbatim from the template — exactly the placeholders
 /// the author wrote.
 pub fn escapeZigStringBody(alloc: std.mem.Allocator, s: []const u8) ![]const u8 {
-    return try std.fmt.allocPrint(alloc, "{f}", .{std.zig.fmtString(s)});
+    return try alloc.print("{f}", .{std.zig.fmtString(s)});
 }
 
 /// Resolve the value supplied for `param` at a `Subflow` call site,

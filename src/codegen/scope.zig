@@ -582,7 +582,7 @@ fn emitSwitch(
     const ncases = countSwitchCases(ctx.flow, node.id);
     var i: usize = 0;
     while (i < ncases) : (i += 1) {
-        const side = try std.fmt.allocPrint(scratch, "case{d}", .{i});
+        const side = try scratch.print("case{d}", .{i});
 
         var side_aw: std.Io.Writer.Allocating = .init(allocator);
         defer side_aw.deinit();
@@ -969,11 +969,11 @@ fn emitForEach(
     // is referenced by name (the module-level `pub var std.ArrayList`).
     const collection = node.kind.ForEach.collection;
     const item_cap = if (anyConsumerOf(ctx, node.id, "item"))
-        try std.fmt.allocPrint(scratch, "item_{d}", .{node.id})
+        try scratch.print("item_{d}", .{node.id})
     else
         try scratch.dupe(u8, "_");
     const idx_cap = if (anyConsumerOf(ctx, node.id, "index"))
-        try std.fmt.allocPrint(scratch, "idx_{d}", .{node.id})
+        try scratch.print("idx_{d}", .{node.id})
     else
         try scratch.dupe(u8, "_");
 
