@@ -850,7 +850,7 @@ pub const FlowVocabularyTests = struct {
         try expect.toBeTrue(std.mem.find(
             u8,
             out,
-            "if (@import(\"builtin\").mode == .Debug) std.debug.print(\"mylabel: {any}\\n\", .{n2_value});",
+            "if (@import(\"builtin\").mode == .debug) std.debug.print(\"mylabel: {any}\\n\", .{n2_value});",
         ) != null);
         try expectParsesZig(allocator, out);
     }
@@ -875,7 +875,7 @@ pub const FlowVocabularyTests = struct {
         try expect.toBeTrue(std.mem.find(
             u8,
             out,
-            "if (@import(\"builtin\").mode == .Debug) std.debug.print(\"ping\\n\", .{});",
+            "if (@import(\"builtin\").mode == .debug) std.debug.print(\"ping\\n\", .{});",
         ) != null);
         // No stray `{any}` placeholder when the value pin is unwired.
         try expect.toBeTrue(std.mem.find(u8, out, "ping: {any}") == null);
@@ -967,7 +967,7 @@ pub const FlowVocabularyTests = struct {
         try expect.toBeTrue(std.mem.find(
             u8,
             out,
-            "if (@import(\"builtin\").mode == .Debug) std.debug.print(\"\\n\", .{});",
+            "if (@import(\"builtin\").mode == .debug) std.debug.print(\"\\n\", .{});",
         ) != null);
         try expectParsesZig(allocator, out);
     }

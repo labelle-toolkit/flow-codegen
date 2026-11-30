@@ -212,7 +212,7 @@ pub fn validate(flow: Flow) ParseError!void {
             // structural check here (mirrors `Call`/`Select`, which also
             // validate purely through their data edges). An empty `Format`
             // `template` is explicitly VALID — it is the default and lowers
-            // to an argument-free `allocPrint("", .{...})`; the `arg<N>` /
+            // to an argument-free `Allocator.print("", .{...})`; the `arg<N>` /
             // `value` inputs are checked at codegen by `resolveInput`
             // (`DanglingPin` for a missing required input).
             .Format, .Concat, .IntToString, .FloatToString => {},
