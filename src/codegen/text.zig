@@ -37,7 +37,7 @@ pub fn isIdentChar(c: u8) bool {
 pub fn mentionsIdent(src: []const u8, ident: []const u8) bool {
     if (ident.len == 0) return false;
     var i: usize = 0;
-    while (std.mem.indexOfPos(u8, src, i, ident)) |pos| {
+    while (std.mem.findPos(u8, src, i, ident)) |pos| {
         const before_ok = pos == 0 or !isIdentChar(src[pos - 1]);
         const after = pos + ident.len;
         const after_ok = after >= src.len or !isIdentChar(src[after]);

@@ -22,7 +22,7 @@ pub fn expectParsesZig(allocator: std.mem.Allocator, src: []const u8) !void {
     const z = try allocator.allocSentinel(u8, src.len, 0);
     defer allocator.free(z);
     @memcpy(z[0..src.len], src);
-    var ast = try std.zig.Ast.parse(allocator, z, .zig);
+    var ast = try std.zig.Ast.parse(allocator, z, .{ .mode = .zig });
     defer ast.deinit(allocator);
     if (ast.errors.len != 0) std.debug.print("emitted Zig didn't parse:\n{s}\n", .{src});
     try expect.equal(ast.errors.len, @as(usize, 0));
@@ -43,7 +43,7 @@ pub fn expectAstGenOk(allocator: std.mem.Allocator, src: []const u8) !void {
     defer allocator.free(z);
     @memcpy(z[0..src.len], src);
 
-    var ast = try std.zig.Ast.parse(allocator, z, .zig);
+    var ast = try std.zig.Ast.parse(allocator, z, .{ .mode = .zig });
     defer ast.deinit(allocator);
     if (ast.errors.len != 0) {
         std.debug.print("emitted Zig didn't parse:\n{s}\n", .{src});

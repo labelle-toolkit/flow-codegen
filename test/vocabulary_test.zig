@@ -81,7 +81,7 @@ pub const FlowVocabularyTests = struct {
 
         // The re-rendered file must NOT contain a top-level `event:`
         // key (the node form is the source of truth on re-save).
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"event\":") == null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"event\":") == null);
     }
 
     test "rejects any top-level event header (flow-codegen#17)" {
@@ -202,17 +202,17 @@ pub const FlowVocabularyTests = struct {
         defer allocator.free(out);
 
         // The file-scope var.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub var hits: i32 = 0;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub var hits: i32 = 0;") != null);
         // The increment.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "hits += 1;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "hits += 1;") != null);
         // The debug print.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "std.debug.print(\"hits: {d}") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "std.debug.print(\"hits: {d}") != null);
         // The Event node was dropped from the body — no `n1_*` decl.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "n1_") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "n1_") == null);
         // The `FlowEventHandler` struct still gets emitted (the event
         // came from the Event node, not a file-level header).
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub const FlowEventHandler") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "box2d__collision_begin") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub const FlowEventHandler") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "box2d__collision_begin") != null);
     }
 
     test "generated Zig parses as valid Zig (Event + ChangeVariable)" {
@@ -239,7 +239,7 @@ pub const FlowVocabularyTests = struct {
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
         @memcpy(z[0..out.len], out);
-        var ast = try std.zig.Ast.parse(allocator, z, .zig);
+        var ast = try std.zig.Ast.parse(allocator, z, .{ .mode = .zig });
         defer ast.deinit(allocator);
         if (ast.errors.len != 0) std.debug.print("emitted Zig didn't parse:\n{s}\n", .{out});
         try expect.equal(ast.errors.len, @as(usize, 0));
@@ -280,13 +280,13 @@ pub const FlowVocabularyTests = struct {
         // ChangeVariable's `by` slot — no `@as` / `@intCast` wrapper.
         // Zig coerces the comptime-int (or u8, etc.) to i32 implicitly
         // per the O1 rule, so the generated source compiles as-is.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "hits += n2_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "hits += n2_value;") != null);
 
         // Sanity: the generated file parses as valid Zig.
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
         @memcpy(z[0..out.len], out);
-        var ast = try std.zig.Ast.parse(allocator, z, .zig);
+        var ast = try std.zig.Ast.parse(allocator, z, .{ .mode = .zig });
         defer ast.deinit(allocator);
         if (ast.errors.len != 0) std.debug.print("emitted Zig didn't parse:\n{s}\n", .{out});
         try expect.equal(ast.errors.len, @as(usize, 0));
@@ -319,9 +319,9 @@ pub const FlowVocabularyTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "counter" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub var count: i32 = 0;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = count;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "count = n3_result;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub var count: i32 = 0;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = count;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "count = n3_result;") != null);
     }
 
     // =====================================================================
@@ -359,13 +359,13 @@ pub const FlowVocabularyTests = struct {
 
         // A function-local `var` (with the never-mutated suppressor) —
         // NOT a module-level `pub var`.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "var tmp: i32 = 0;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_ = &tmp;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub var tmp") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "var tmp: i32 = 0;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_ = &tmp;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub var tmp") == null);
 
         // Get reads / Set writes the in-scope local by its bare name.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = tmp;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "tmp = n3_result;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = tmp;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "tmp = n3_result;") != null);
 
         try expectParsesZig(allocator, out);
     }
@@ -400,11 +400,11 @@ pub const FlowVocabularyTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "reader" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "var tmp: i32 = 7;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "var tmp: i32 = 7;") != null);
         // The never-mutated suppressor immediately follows the decl.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "var tmp: i32 = 7;\n    _ = &tmp;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "var tmp: i32 = 7;\n    _ = &tmp;") != null);
         // It is a function-local, never a module global.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub var tmp") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub var tmp") == null);
 
         try expectParsesZig(allocator, out);
     }
@@ -436,10 +436,10 @@ pub const FlowVocabularyTests = struct {
         defer allocator.free(out);
 
         // File var: module-level `pub var`.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub var total: i32 = 0;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub var total: i32 = 0;") != null);
         // Local: function-body `var`, never `pub var`.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "var scratch: i32 = 0;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub var scratch") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "var scratch: i32 = 0;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub var scratch") == null);
 
         try expectParsesZig(allocator, out);
     }
@@ -508,7 +508,7 @@ pub const FlowVocabularyTests = struct {
         const rendered = try flow_io.renderFlowJsonc(allocator, l1);
         defer allocator.free(rendered);
         // The `locals` block is written back.
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"locals\":") != null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"locals\":") != null);
 
         var l2 = try flow_io.parseFlow(allocator, rendered);
         defer l2.deinit();
@@ -535,7 +535,7 @@ pub const FlowVocabularyTests = struct {
         const rendered = try flow_io.renderFlowJsonc(allocator, l1);
         defer allocator.free(rendered);
         // Absence is preserved — no `locals` key.
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"locals\":") == null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"locals\":") == null);
     }
 
     // =====================================================================
@@ -602,11 +602,11 @@ pub const FlowVocabularyTests = struct {
         defer allocator.free(out);
 
         // The file-scope nullable var.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub var target: ?EntityId = null;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub var target: ?EntityId = null;") != null);
         // `HasValueVariable` — reporter, `n<id>_value = target != null;`.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = target != null;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = target != null;") != null);
         // `ClearVariable` — command, `target = null;`.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "target = null;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "target = null;") != null);
     }
 
     test "generated Zig parses as valid Zig (Clear + HasValue)" {
@@ -632,7 +632,7 @@ pub const FlowVocabularyTests = struct {
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
         @memcpy(z[0..out.len], out);
-        var ast = try std.zig.Ast.parse(allocator, z, .zig);
+        var ast = try std.zig.Ast.parse(allocator, z, .{ .mode = .zig });
         defer ast.deinit(allocator);
         if (ast.errors.len != 0) std.debug.print("emitted Zig didn't parse:\n{s}\n", .{out});
         try expect.equal(ast.errors.len, @as(usize, 0));
@@ -733,20 +733,20 @@ pub const FlowVocabularyTests = struct {
         defer allocator.free(out);
 
         // Per-event payload aliases — `.` → `__` for the qualified tag.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const __EvPayload_box2d__collision_begin = @FieldType(PluginEvents, \"box2d__collision_begin\");") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const __EvPayload_game__level_complete = @FieldType(PluginEvents, \"game__level_complete\");") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const __EvPayload_box2d__collision_begin = @FieldType(PluginEvents, \"box2d__collision_begin\");") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const __EvPayload_game__level_complete = @FieldType(PluginEvents, \"game__level_complete\");") != null);
         // One `pub fn` per trigger.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub fn box2d__collision_begin(self: *@This(), payload: __EvPayload_box2d__collision_begin) void") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub fn game__level_complete(self: *@This(), payload: __EvPayload_game__level_complete) void") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub fn box2d__collision_begin(self: *@This(), payload: __EvPayload_box2d__collision_begin) void") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub fn game__level_complete(self: *@This(), payload: __EvPayload_game__level_complete) void") != null);
         // Shared helper — takes already-downcast `*Game`.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "fn bodyImpl(game: *Game) void") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "fn bodyImpl(game: *Game) void") != null);
         // Each dispatch method calls into the helper.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "bodyImpl(game);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "bodyImpl(game);") != null);
         // The single `__EvPayload` alias (single-event shape) is NOT
         // emitted in the multi-trigger path.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const __EvPayload =") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const __EvPayload =") == null);
         // The shared body still carries the increment + the debug print.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "hits += 1;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "hits += 1;") != null);
     }
 
     test "generated Zig parses as valid Zig (multi-trigger)" {
@@ -773,7 +773,7 @@ pub const FlowVocabularyTests = struct {
         const z = try allocator.allocSentinel(u8, out.len, 0);
         defer allocator.free(z);
         @memcpy(z[0..out.len], out);
-        var ast = try std.zig.Ast.parse(allocator, z, .zig);
+        var ast = try std.zig.Ast.parse(allocator, z, .{ .mode = .zig });
         defer ast.deinit(allocator);
         if (ast.errors.len != 0) std.debug.print("emitted Zig didn't parse:\n{s}\n", .{out});
         try expect.equal(ast.errors.len, @as(usize, 0));
@@ -806,11 +806,11 @@ pub const FlowVocabularyTests = struct {
         defer allocator.free(out);
 
         // The single-event payload alias.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const __EvPayload = @FieldType(PluginEvents, \"box2d__collision_begin\");") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const __EvPayload = @FieldType(PluginEvents, \"box2d__collision_begin\");") != null);
         // No `bodyImpl` helper — single-event flows inline the body.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "fn bodyImpl(") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "fn bodyImpl(") == null);
         // No per-event-aliased payload.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "__EvPayload_") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "__EvPayload_") == null);
     }
 
     // =================================================================
@@ -837,10 +837,10 @@ pub const FlowVocabularyTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "logger" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
-            "if (@import(\"builtin\").mode == .Debug) std.debug.print(\"mylabel: {any}\\n\", .{n2_value});",
+            "if (@import(\"builtin\").mode == .debug) std.debug.print(\"mylabel: {any}\\n\", .{n2_value});",
         ) != null);
         try expectParsesZig(allocator, out);
     }
@@ -862,13 +862,13 @@ pub const FlowVocabularyTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "logger" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
-            "if (@import(\"builtin\").mode == .Debug) std.debug.print(\"ping\\n\", .{});",
+            "if (@import(\"builtin\").mode == .debug) std.debug.print(\"ping\\n\", .{});",
         ) != null);
         // No stray `{any}` placeholder when the value pin is unwired.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "ping: {any}") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "ping: {any}") == null);
         try expectParsesZig(allocator, out);
     }
 
@@ -895,14 +895,14 @@ pub const FlowVocabularyTests = struct {
 
         // Escaped quote + doubled braces appear in the emitted format
         // string, and the `\n` we append survives intact.
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
             "std.debug.print(\"say \\\"{{x}}\\\"\\n\", .{});",
         ) != null);
         // A bare `{x}` placeholder must NOT survive — that would be an
         // invalid std.fmt specifier and fail compilation.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "say \\\"{x}\\\"") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "say \\\"{x}\\\"") == null);
         try expectParsesZig(allocator, out);
     }
 
@@ -954,10 +954,10 @@ pub const FlowVocabularyTests = struct {
         try expect.toBeTrue(std.mem.eql(u8, loaded.flow.nodes[1].kind.Log.label, ""));
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "logger" });
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
-            "if (@import(\"builtin\").mode == .Debug) std.debug.print(\"\\n\", .{});",
+            "if (@import(\"builtin\").mode == .debug) std.debug.print(\"\\n\", .{});",
         ) != null);
         try expectParsesZig(allocator, out);
     }

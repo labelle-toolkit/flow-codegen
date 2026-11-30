@@ -582,7 +582,7 @@ fn emitSwitch(
     const ncases = countSwitchCases(ctx.flow, node.id);
     var i: usize = 0;
     while (i < ncases) : (i += 1) {
-        const side = try std.fmt.allocPrint(scratch, "case{d}", .{i});
+        const side = try scratch.print("case{d}", .{i});
 
         var side_aw: std.Io.Writer.Allocating = .init(allocator);
         defer side_aw.deinit();
@@ -937,10 +937,12 @@ fn resolveDelaySubflowArg(
 /// mirroring `ForRange.index`.
 ///
 /// Unused-capture handling: Zig errors on an unused `for` capture. We
-/// detect whether the body wires the `item` / `index` output pins and
-/// substitute `_` for an unread capture (e.g. a ForEach whose body never
-/// reads `index` emits `|item_<id>, _|`). When NEITHER is read, both
-/// become `_` and the loop runs purely for its body's side effects.
+/// detect whether the body wires the `item` / `index` output pins. An
+/// unread `item` becomes `_`. An unread `index` cannot: Zig rejects
+/// discarding an unbounded counter, so the `0..` operand is dropped and
+/// the loop is `for (<list>.items) |item_<id>| { <body> }`. When NEITHER
+/// is read the header is `for (<list>.items) |_|` and the loop runs
+/// purely for its body's side effects.
 fn emitForEach(
     allocator: std.mem.Allocator,
     w: *std.Io.Writer,
@@ -965,22 +967,27 @@ fn emitForEach(
     const body = body_aw.written();
 
     // A `for` capture that is never read is a Zig "unused capture" error.
-    // Substitute `_` for an unread `item` / `index` output pin. The list
+    // Substitute `_` for an unread `item` output pin. The list
     // is referenced by name (the module-level `pub var std.ArrayList`).
     const collection = node.kind.ForEach.collection;
     const item_cap = if (anyConsumerOf(ctx, node.id, "item"))
-        try std.fmt.allocPrint(scratch, "item_{d}", .{node.id})
+        try scratch.print("item_{d}", .{node.id})
     else
         try scratch.dupe(u8, "_");
-    const idx_cap = if (anyConsumerOf(ctx, node.id, "index"))
-        try std.fmt.allocPrint(scratch, "idx_{d}", .{node.id})
-    else
-        try scratch.dupe(u8, "_");
-
-    try w.print(
-        "    for ({s}.items, 0..) |{s}, {s}| {{\n",
-        .{ collection, item_cap, idx_cap },
-    );
+    // An unread `index` drops the `0..` counter operand altogether: Zig
+    // rejects `for (xs, 0..) |x, _|` ("discard of unbounded counter"), so
+    // `_` is not an option for the index capture the way it is for `item`.
+    if (anyConsumerOf(ctx, node.id, "index")) {
+        try w.print(
+            "    for ({s}.items, 0..) |{s}, idx_{d}| {{\n",
+            .{ collection, item_cap, node.id },
+        );
+    } else {
+        try w.print(
+            "    for ({s}.items) |{s}| {{\n",
+            .{ collection, item_cap },
+        );
+    }
     if (body.len != 0) try indentBlock(w, body, "    ");
     try w.writeAll("    }\n");
 }

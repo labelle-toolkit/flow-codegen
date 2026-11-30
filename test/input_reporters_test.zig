@@ -78,12 +78,12 @@ pub const InputReporterTests = struct {
         defer allocator.free(out);
 
         // Enum-literal key — `.space`, NOT a quoted string or imported enum.
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
             "const n1_value = game.isKeyDown(.space);",
         ) != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "return n1_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "return n1_value;") != null);
 
         try expectAstGenOk(allocator, out);
     }
@@ -111,7 +111,7 @@ pub const InputReporterTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "kw_key" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.isKeyDown(.@\"return\");") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.isKeyDown(.@\"return\");") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -198,7 +198,7 @@ pub const InputReporterTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "ikp_demo" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(
+        try expect.toBeTrue(std.mem.find(
             u8,
             out,
             "const n1_value = game.isKeyPressed(.enter);",
@@ -240,7 +240,7 @@ pub const InputReporterTests = struct {
         const allocator = std.testing.allocator;
         const out = try renderSingleReporter(allocator, "GetMouseX", "f32");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.getMouseX();") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.getMouseX();") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -248,7 +248,7 @@ pub const InputReporterTests = struct {
         const allocator = std.testing.allocator;
         const out = try renderSingleReporter(allocator, "GetMouseY", "f32");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.getMouseY();") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.getMouseY();") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -256,7 +256,7 @@ pub const InputReporterTests = struct {
         const allocator = std.testing.allocator;
         const out = try renderSingleReporter(allocator, "GetMouseWheel", "f32");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.getMouseWheelMove();") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.getMouseWheelMove();") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -322,8 +322,8 @@ pub const InputReporterTests = struct {
         defer allocator.free(out);
 
         // The reporter binds once, then the Branch consumes that binding.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.isKeyDown(.w);") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "if (n1_value) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isKeyDown(.w);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "if (n1_value) {") != null);
 
         try expectAstGenOk(allocator, out);
     }
@@ -354,9 +354,9 @@ pub const InputReporterTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "gmx_cmp" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.getMouseX();") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.getMouseX();") != null);
         // The Compare reads the mouse-X binding as its left operand.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "n1_value > ") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "n1_value > ") != null);
 
         try expectAstGenOk(allocator, out);
     }
@@ -394,8 +394,8 @@ pub const InputReporterTests = struct {
 
         // The mixin call is inlined into the while header, recomputed each
         // pass — no frozen `n1_value` binding for the reporter.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "while (game.isKeyDown(.space))") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.isKeyDown") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while (game.isKeyDown(.space))") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isKeyDown") == null);
 
         try expectAstGenOk(allocator, out);
     }
@@ -408,7 +408,7 @@ pub const InputReporterTests = struct {
         const allocator = std.testing.allocator;
         const out = try renderKeyReporter(allocator, "IsKeyReleased", "space");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.isKeyReleased(.space);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isKeyReleased(.space);") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -416,7 +416,7 @@ pub const InputReporterTests = struct {
         const allocator = std.testing.allocator;
         const out = try renderKeyReporter(allocator, "IsKeyReleased", "return");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.isKeyReleased(.@\"return\");") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.isKeyReleased(.@\"return\");") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -471,7 +471,7 @@ pub const InputReporterTests = struct {
         const allocator = std.testing.allocator;
         const out = try renderButtonReporter(allocator, "IsMouseButtonDown", "left");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.isMouseButtonDown(.left);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isMouseButtonDown(.left);") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -479,7 +479,7 @@ pub const InputReporterTests = struct {
         const allocator = std.testing.allocator;
         const out = try renderButtonReporter(allocator, "IsMouseButtonPressed", "right");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.isMouseButtonPressed(.right);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isMouseButtonPressed(.right);") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -487,7 +487,7 @@ pub const InputReporterTests = struct {
         const allocator = std.testing.allocator;
         const out = try renderButtonReporter(allocator, "IsMouseButtonReleased", "middle");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.isMouseButtonReleased(.middle);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isMouseButtonReleased(.middle);") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -498,7 +498,7 @@ pub const InputReporterTests = struct {
         // generated source parses. The Sema check is deferred to game compile.
         const out = try renderButtonReporter(allocator, "IsMouseButtonDown", "error");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.isMouseButtonDown(.@\"error\");") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.isMouseButtonDown(.@\"error\");") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -614,8 +614,8 @@ pub const InputReporterTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "imbd_while" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "while (game.isMouseButtonDown(.left))") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.isMouseButtonDown") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while (game.isMouseButtonDown(.left))") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isMouseButtonDown") == null);
 
         try expectAstGenOk(allocator, out);
     }
@@ -635,8 +635,8 @@ pub const InputReporterTests = struct {
         const allocator = std.testing.allocator;
         const out = try renderButtonReporter(allocator, "IsGamepadButtonDown", "right_face_down");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.isGamepadButtonDown(0, .right_face_down);") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "return n1_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isGamepadButtonDown(0, .right_face_down);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "return n1_value;") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -644,7 +644,7 @@ pub const InputReporterTests = struct {
         const allocator = std.testing.allocator;
         const out = try renderButtonReporter(allocator, "IsGamepadButtonPressed", "left_trigger_1");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.isGamepadButtonPressed(0, .left_trigger_1);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isGamepadButtonPressed(0, .left_trigger_1);") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -652,7 +652,7 @@ pub const InputReporterTests = struct {
         const allocator = std.testing.allocator;
         const out = try renderButtonReporter(allocator, "IsGamepadButtonReleased", "middle_right");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.isGamepadButtonReleased(0, .middle_right);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isGamepadButtonReleased(0, .middle_right);") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -660,7 +660,7 @@ pub const InputReporterTests = struct {
         const allocator = std.testing.allocator;
         const out = try renderAxisReporter(allocator, "left_x", "f32");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.getGamepadAxisValue(0, .left_x);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.getGamepadAxisValue(0, .left_x);") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -671,7 +671,7 @@ pub const InputReporterTests = struct {
         // generated source parses. The Sema check is deferred to game compile.
         const out = try renderButtonReporter(allocator, "IsGamepadButtonDown", "error");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.isGamepadButtonDown(0, .@\"error\");") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.isGamepadButtonDown(0, .@\"error\");") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -798,8 +798,8 @@ pub const InputReporterTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "ggav_cmp" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.getGamepadAxisValue(0, .left_x);") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "n1_value > ") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.getGamepadAxisValue(0, .left_x);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "n1_value > ") != null);
 
         try expectAstGenOk(allocator, out);
     }
@@ -834,8 +834,8 @@ pub const InputReporterTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "igbd_while" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "while (game.isGamepadButtonDown(0, .right_face_down))") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = game.isGamepadButtonDown") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while (game.isGamepadButtonDown(0, .right_face_down))") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isGamepadButtonDown") == null);
 
         try expectAstGenOk(allocator, out);
     }
@@ -851,7 +851,7 @@ pub const InputReporterTests = struct {
         type_name: []const u8,
         key: []const u8,
     ) ![]const u8 {
-        const src = try std.fmt.allocPrint(allocator,
+        const src = try allocator.print(
             \\{{
             \\  "name": "single",
             \\  "nodes": [
@@ -877,7 +877,7 @@ pub const InputReporterTests = struct {
         type_name: []const u8,
         button: []const u8,
     ) ![]const u8 {
-        const src = try std.fmt.allocPrint(allocator,
+        const src = try allocator.print(
             \\{{
             \\  "name": "single",
             \\  "nodes": [
@@ -903,7 +903,7 @@ pub const InputReporterTests = struct {
         axis: []const u8,
         value_type: []const u8,
     ) ![]const u8 {
-        const src = try std.fmt.allocPrint(allocator,
+        const src = try allocator.print(
             \\{{
             \\  "name": "single",
             \\  "nodes": [
@@ -930,7 +930,7 @@ pub const InputReporterTests = struct {
         type_name: []const u8,
         value_type: []const u8,
     ) ![]const u8 {
-        const src = try std.fmt.allocPrint(allocator,
+        const src = try allocator.print(
             \\{{
             \\  "name": "single",
             \\  "nodes": [

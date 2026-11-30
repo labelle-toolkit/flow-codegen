@@ -121,7 +121,7 @@ pub fn parseCatalog(allocator: std.mem.Allocator, raw: []const u8) !Catalog {
             const q_v = eo.get("qualified") orelse return error.MalformedCatalog;
             if (q_v != .string) return error.MalformedCatalog;
             const qualified = try a.dupe(u8, q_v.string);
-            const dot = std.mem.lastIndexOfScalar(u8, qualified, '.') orelse continue;
+            const dot = std.mem.findScalarLast(u8, qualified, '.') orelse continue;
             try out.append(a, .{
                 .qualified = qualified,
                 .plugin = qualified[0..dot],
@@ -448,7 +448,7 @@ fn resolveCallee(
     // 3. Split the dotted tail into (prefix?, symbol). The symbol is
     //    always the last component; the prefix (if any) is everything
     //    before the last `.`.
-    const dot = std.mem.lastIndexOfScalar(u8, tail, '.');
+    const dot = std.mem.findScalarLast(u8, tail, '.');
     const symbol = if (dot) |d| tail[d + 1 ..] else tail;
     const prefix = if (dot) |d| tail[0..d] else "";
 
@@ -481,7 +481,7 @@ fn stripImportWrapper(callee: []const u8) []const u8 {
     // input — a single string literal arg with no embedded `)`. If the
     // shape is unexpected, return the callee unchanged (the resolver
     // will fall through to "no match" downstream).
-    const close_paren = std.mem.indexOfScalar(u8, callee, ')') orelse return callee;
+    const close_paren = std.mem.findScalar(u8, callee, ')') orelse return callee;
     if (close_paren + 1 >= callee.len) return callee;
     if (callee[close_paren + 1] != '.') return callee;
     return callee[close_paren + 2 ..];

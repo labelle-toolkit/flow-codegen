@@ -66,7 +66,7 @@ pub fn build(b: *std.Build) void {
         }),
     });
     const convert_calls_run = b.addRunArtifact(convert_calls_exe);
-    if (b.args) |args| convert_calls_run.addArgs(args);
+    convert_calls_run.addPassthruArgs();
     const convert_calls_step = b.step(
         "convert-calls",
         "Rewrite raw Call nodes as CustomNode references (flow-codegen#18)",

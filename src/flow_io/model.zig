@@ -327,7 +327,7 @@ pub const NodeKind = union(enum) {
     /// **data** input pin and carries an inline `label` string. Codegen
     /// lowers it to a Debug-gated `std.debug.print`, mirroring
     /// `ChangeVariable`'s hard-wired debug side effect:
-    /// `if (@import("builtin").mode == .Debug) std.debug.print("<label>:
+    /// `if (@import("builtin").mode == .debug) std.debug.print("<label>:
     /// {any}\n", .{<value>});` when `value` is wired, or the label-only
     /// form (`"<label>\n"`, no args) when it is not. The `label` is
     /// author-controlled text — codegen escapes it in two steps so it
@@ -359,7 +359,7 @@ pub const NodeKind = union(enum) {
     /// rather than inlining per consumer — it is deliberately NOT in
     /// `inline.zig`'s pure-inlinable set.
     /// Lowers to `const n<id>_value: []const u8 =
-    /// std.fmt.allocPrint(game.allocator, "<template>", .{ <arg0>, … })
+    /// game.allocator.print("<template>", .{ <arg0>, … })
     /// catch "";`.
     Format: struct { template: []const u8 = "" },
     /// `Concat` — string-join reporter (flow-codegen#26). Joins N string
@@ -377,14 +377,14 @@ pub const NodeKind = union(enum) {
     /// Carries no per-kind payload. Same REPORTER allocation contract as
     /// `Format` (game-lifetime via `game.allocator`, no auto-free, `catch
     /// ""` on failure, bound-once). Lowers to `const n<id>_value: []const
-    /// u8 = std.fmt.allocPrint(game.allocator, "{d}", .{<v>}) catch "";`.
+    /// u8 = game.allocator.print("{d}", .{<v>}) catch "";`.
     IntToString: struct {},
     /// `FloatToString` — float-stringify reporter (flow-codegen#26).
     /// Renders the single wired float `value` data input as decimal text,
     /// binding the `[]const u8` result to its `value` output pin. Carries
     /// no per-kind payload. Same REPORTER allocation contract as `Format`
     /// (game-lifetime via `game.allocator`, no auto-free, `catch ""` on
-    /// failure, bound-once). Lowers to the same `{d}` `allocPrint` form as
+    /// failure, bound-once). Lowers to the same `{d}` `Allocator.print` form as
     /// `IntToString` — Zig's `{d}` formats both ints and floats, so the
     /// two share a template (the node kinds stay distinct for editor
     /// clarity and future per-type precision controls).

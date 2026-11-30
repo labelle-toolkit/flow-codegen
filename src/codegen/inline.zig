@@ -58,28 +58,28 @@ fn deepInlineNode(
         // Inlining it (vs the frozen `n<id>_…` binding) is what lets a
         // Delay deferring a subflow wired from a param capture the param.
         .Param => |b| return try pins.sanitizeSymbol(alloc, b.param),
-        .HasValueVariable => |b| return try std.fmt.allocPrint(alloc, "({s} != null)", .{b.name}),
+        .HasValueVariable => |b| return try alloc.print("({s} != null)", .{b.name}),
         // Input reporters (labelle-gui#208 Option A) — pure host-state
         // reads that allocate nothing, so they re-emit the mixin call
         // verbatim each iteration (a `While(cond = IsKeyDown("w"))` polls
         // the held key every pass). `key` is spliced as a Zig enum literal
         // so it infers to `KeyboardKey` without importing the enum.
-        .IsKeyDown => |b| return try std.fmt.allocPrint(alloc, "game.isKeyDown(.{f})", .{std.zig.fmtId(b.key)}),
-        .IsKeyPressed => |b| return try std.fmt.allocPrint(alloc, "game.isKeyPressed(.{f})", .{std.zig.fmtId(b.key)}),
-        .IsKeyReleased => |b| return try std.fmt.allocPrint(alloc, "game.isKeyReleased(.{f})", .{std.zig.fmtId(b.key)}),
-        .IsMouseButtonDown => |b| return try std.fmt.allocPrint(alloc, "game.isMouseButtonDown(.{f})", .{std.zig.fmtId(b.button)}),
-        .IsMouseButtonPressed => |b| return try std.fmt.allocPrint(alloc, "game.isMouseButtonPressed(.{f})", .{std.zig.fmtId(b.button)}),
-        .IsMouseButtonReleased => |b| return try std.fmt.allocPrint(alloc, "game.isMouseButtonReleased(.{f})", .{std.zig.fmtId(b.button)}),
+        .IsKeyDown => |b| return try alloc.print("game.isKeyDown(.{f})", .{std.zig.fmtId(b.key)}),
+        .IsKeyPressed => |b| return try alloc.print("game.isKeyPressed(.{f})", .{std.zig.fmtId(b.key)}),
+        .IsKeyReleased => |b| return try alloc.print("game.isKeyReleased(.{f})", .{std.zig.fmtId(b.key)}),
+        .IsMouseButtonDown => |b| return try alloc.print("game.isMouseButtonDown(.{f})", .{std.zig.fmtId(b.button)}),
+        .IsMouseButtonPressed => |b| return try alloc.print("game.isMouseButtonPressed(.{f})", .{std.zig.fmtId(b.button)}),
+        .IsMouseButtonReleased => |b| return try alloc.print("game.isMouseButtonReleased(.{f})", .{std.zig.fmtId(b.button)}),
         .GetMouseX => return try alloc.dupe(u8, "game.getMouseX()"),
         .GetMouseY => return try alloc.dupe(u8, "game.getMouseY()"),
         .GetMouseWheel => return try alloc.dupe(u8, "game.getMouseWheelMove()"),
         // Gamepad reporters (labelle-assembler#250) are pure host-state
         // leaves too — re-emit the mixin call verbatim each iteration, with
         // the `button`/`axis` spliced as a Zig enum literal.
-        .IsGamepadButtonDown => |b| return try std.fmt.allocPrint(alloc, "game.isGamepadButtonDown(0, .{f})", .{std.zig.fmtId(b.button)}),
-        .IsGamepadButtonPressed => |b| return try std.fmt.allocPrint(alloc, "game.isGamepadButtonPressed(0, .{f})", .{std.zig.fmtId(b.button)}),
-        .IsGamepadButtonReleased => |b| return try std.fmt.allocPrint(alloc, "game.isGamepadButtonReleased(0, .{f})", .{std.zig.fmtId(b.button)}),
-        .GetGamepadAxisValue => |b| return try std.fmt.allocPrint(alloc, "game.getGamepadAxisValue(0, .{f})", .{std.zig.fmtId(b.axis)}),
+        .IsGamepadButtonDown => |b| return try alloc.print("game.isGamepadButtonDown(0, .{f})", .{std.zig.fmtId(b.button)}),
+        .IsGamepadButtonPressed => |b| return try alloc.print("game.isGamepadButtonPressed(0, .{f})", .{std.zig.fmtId(b.button)}),
+        .IsGamepadButtonReleased => |b| return try alloc.print("game.isGamepadButtonReleased(0, .{f})", .{std.zig.fmtId(b.button)}),
+        .GetGamepadAxisValue => |b| return try alloc.print("game.getGamepadAxisValue(0, .{f})", .{std.zig.fmtId(b.axis)}),
         // Binary/unary combinators — recurse into each operand so the
         // whole subtree recomputes. Unwired operands fall back to the
         // same per-kind defaults `writeNodeBody` uses.
@@ -92,7 +92,7 @@ fn deepInlineNode(
                 .mul => "*",
                 .div => "/",
             };
-            return try std.fmt.allocPrint(alloc, "({s} {s} {s})", .{ a_expr, op_text, b_expr });
+            return try alloc.print("({s} {s} {s})", .{ a_expr, op_text, b_expr });
         },
         .Compare => |b| {
             const a_expr = (try deepInlineOperand(alloc, ctx, producer, "a")) orelse try alloc.dupe(u8, "0");
@@ -105,18 +105,18 @@ fn deepInlineNode(
                 .gt => ">",
                 .ge => ">=",
             };
-            return try std.fmt.allocPrint(alloc, "({s} {s} {s})", .{ a_expr, op_text, b_expr });
+            return try alloc.print("({s} {s} {s})", .{ a_expr, op_text, b_expr });
         },
         .Logic => |b| switch (b.op) {
             .not => {
                 const a_expr = (try deepInlineOperand(alloc, ctx, producer, "a")) orelse try alloc.dupe(u8, "false");
-                return try std.fmt.allocPrint(alloc, "(!{s})", .{a_expr});
+                return try alloc.print("(!{s})", .{a_expr});
             },
             .@"and", .@"or" => {
                 const a_expr = (try deepInlineOperand(alloc, ctx, producer, "a")) orelse try alloc.dupe(u8, "false");
                 const b_expr = (try deepInlineOperand(alloc, ctx, producer, "b")) orelse try alloc.dupe(u8, "false");
                 const op_text: []const u8 = if (b.op == .@"and") "and" else "or";
-                return try std.fmt.allocPrint(alloc, "({s} {s} {s})", .{ a_expr, op_text, b_expr });
+                return try alloc.print("({s} {s} {s})", .{ a_expr, op_text, b_expr });
             },
         },
         // Side-effecting or value-less producers: fall back to the frozen
@@ -124,7 +124,7 @@ fn deepInlineNode(
         else => {
             const primary = primaryOutputPin(producer.kind);
             if (primary.len == 0) return error.UnknownPin;
-            return try std.fmt.allocPrint(alloc, "n{d}_{s}", .{ producer.id, primary });
+            return try alloc.print("n{d}_{s}", .{ producer.id, primary });
         },
     }
 }

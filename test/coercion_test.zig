@@ -24,7 +24,7 @@ pub const CoercionTests = struct {
         const z = try allocator.allocSentinel(u8, src.len, 0);
         defer allocator.free(z);
         @memcpy(z[0..src.len], src);
-        var ast = try std.zig.Ast.parse(allocator, z, .zig);
+        var ast = try std.zig.Ast.parse(allocator, z, .{ .mode = .zig });
         defer ast.deinit(allocator);
         if (ast.errors.len != 0) std.debug.print("emitted Zig didn't parse:\n{s}\n", .{src});
         try expect.equal(ast.errors.len, @as(usize, 0));
@@ -195,7 +195,7 @@ pub const CoercionTests = struct {
         defer allocator.free(out);
 
         // Sanity: the body of the entry fn was emitted.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub fn onCall(game: anytype)") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub fn onCall(game: anytype)") != null);
     }
 
     // =====================================================================
@@ -240,12 +240,12 @@ pub const CoercionTests = struct {
         defer allocator.free(out);
 
         // The Compare condition gates a real `if`, with an `else` arm.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "if (n3_result) {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "} else {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "if (n3_result) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "} else {") != null);
         // Both sides' assignments appear, each nested one level deeper
         // than the `if` (8-space indent under the entry fn's 4).
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "        lo = n5_value;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "        hi = n7_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "        lo = n5_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "        hi = n7_value;") != null);
 
         try expectParses(allocator, out);
     }
@@ -291,9 +291,9 @@ pub const CoercionTests = struct {
         defer allocator.free(out);
 
         // The GetVariable binding must appear, and AFTER the write.
-        const write_at = std.mem.indexOf(u8, out, "count = n3_value;");
-        const read_at = std.mem.indexOf(u8, out, "const n5_value = count;");
-        const if_at = std.mem.indexOf(u8, out, "if (n1_value) {");
+        const write_at = std.mem.find(u8, out, "count = n3_value;");
+        const read_at = std.mem.find(u8, out, "const n5_value = count;");
+        const if_at = std.mem.find(u8, out, "if (n1_value) {");
         try expect.toBeTrue(write_at != null);
         try expect.toBeTrue(read_at != null);
         try expect.toBeTrue(if_at != null);
@@ -302,7 +302,7 @@ pub const CoercionTests = struct {
         try expect.toBeTrue(read_at.? > if_at.?);
         try expect.toBeTrue(read_at.? > write_at.?);
         // Sunk one level deep — 8-space indent.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "        const n5_value = count;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "        const n5_value = count;") != null);
 
         try expectParses(allocator, out);
     }
@@ -339,14 +339,14 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "br_shared" });
         defer allocator.free(out);
 
-        const cmp_at = std.mem.indexOf(u8, out, "const n3_result = n1_value > n2_value;");
-        const if_at = std.mem.indexOf(u8, out, "if (n3_result) {");
+        const cmp_at = std.mem.find(u8, out, "const n3_result = n1_value > n2_value;");
+        const if_at = std.mem.find(u8, out, "if (n3_result) {");
         try expect.toBeTrue(cmp_at != null);
         try expect.toBeTrue(if_at != null);
         // The condition's binding precedes the `if` that consumes it,
         // and is at top-level (4-space) indent — not sunk.
         try expect.toBeTrue(cmp_at.? < if_at.?);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "    const n3_result = n1_value > n2_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "    const n3_result = n1_value > n2_value;") != null);
 
         try expectParses(allocator, out);
     }
@@ -381,8 +381,8 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "br_exec_reporter" });
         defer allocator.free(out);
 
-        const if_at = std.mem.indexOf(u8, out, "if (n3_result) {");
-        const call_at = std.mem.indexOf(u8, out, "n7_result = doThing");
+        const if_at = std.mem.find(u8, out, "if (n3_result) {");
+        const call_at = std.mem.find(u8, out, "n7_result = doThing");
         try expect.toBeTrue(if_at != null);
         try expect.toBeTrue(call_at != null);
         // The exec-wired Call runs inside the branch — after `if (`, not
@@ -416,7 +416,7 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "br_default" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "if (false) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "if (false) {") != null);
         try expectParses(allocator, out);
     }
 
@@ -446,7 +446,7 @@ pub const CoercionTests = struct {
 
         const rendered = try flow_io.renderFlowJsonc(allocator, loaded);
         defer allocator.free(rendered);
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"exec_edges\"") != null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"exec_edges\"") != null);
 
         var roundtrip = try flow_io.parseFlow(allocator, rendered);
         defer roundtrip.deinit();
@@ -482,9 +482,9 @@ pub const CoercionTests = struct {
         // entry fn's 4-space indent (no 8-space sunk statements). The
         // preview pulse's own `if (game.preview)` is unrelated, so we
         // assert on the absence of the control-flow shapes specifically.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "} else {") == null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "    const n1_value = 4;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "    out = n1_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "} else {") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "    const n1_value = 4;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "    out = n1_value;") != null);
     }
 
     // =====================================================================
@@ -523,17 +523,17 @@ pub const CoercionTests = struct {
         // The loop var is declared `i32` (a bare `var i = 0` would be a
         // comptime_int error) and the `while` is counted with the wired
         // start/end/step.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "var i_4: i32 = n1_value;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "while (i_4 < n2_value) : (i_4 += n3_value) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "var i_4: i32 = n1_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while (i_4 < n2_value) : (i_4 += n3_value) {") != null);
         // A body node reading the `index` pin references the loop var
         // `i_4`, NOT an `n4_…` binding.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "acc = i_4;") != null);
-        const idx_at = std.mem.indexOf(u8, out, "acc = i_4;");
-        const while_at = std.mem.indexOf(u8, out, "while (i_4 <");
+        try expect.toBeTrue(std.mem.find(u8, out, "acc = i_4;") != null);
+        const idx_at = std.mem.find(u8, out, "acc = i_4;");
+        const while_at = std.mem.find(u8, out, "while (i_4 <");
         try expect.toBeTrue(idx_at.? > while_at.?);
         // The body is nested two levels under the entry fn (enclosing block
         // + the `while`) → 12-space indent.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "            acc = i_4;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "            acc = i_4;") != null);
 
         try expectParses(allocator, out);
     }
@@ -562,10 +562,10 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "fr_default" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "var i_1: i32 = 0;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "while (i_1 < 0) : (i_1 += 1) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "var i_1: i32 = 0;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while (i_1 < 0) : (i_1 += 1) {") != null);
         // The body command runs inside the loop block (12-space indent).
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "            out = n2_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "            out = n2_value;") != null);
 
         try expectParses(allocator, out);
     }
@@ -602,12 +602,12 @@ pub const CoercionTests = struct {
         defer allocator.free(out);
 
         // Condition deep-inlined into the header — re-reads `x` each pass.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "while ((x < 10)) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while ((x < 10)) {") != null);
         // NOT the frozen binding reference.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "while (n3_result)") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while (n3_result)") == null);
         // The body (ChangeVariable) runs inside the loop block — one level
         // under the entry fn → 8-space indent.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "        x += 1;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "        x += 1;") != null);
 
         try expectParses(allocator, out);
     }
@@ -636,8 +636,8 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "wh_default" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "while (false) {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "        out = n2_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while (false) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "        out = n2_value;") != null);
 
         try expectParses(allocator, out);
     }
@@ -759,10 +759,10 @@ pub const CoercionTests = struct {
         defer allocator.free(out);
 
         // While re-reads `go`; the inner ForRange and its body nest deeper.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "while (go) {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "var i_3: i32 = 0;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while (go) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "var i_3: i32 = 0;") != null);
         // Innermost statement reads the inner loop var and is deeply nested.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "acc = i_3;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "acc = i_3;") != null);
 
         try expectParses(allocator, out);
     }
@@ -801,17 +801,17 @@ pub const CoercionTests = struct {
         defer allocator.free(out);
 
         // The header still inlines the condition.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "while ((x < 10)) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while ((x < 10)) {") != null);
         // NONE of the inlined-only reporters emit a binding before the loop.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "n3_result") == null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "n1_value") == null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "n2_value") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "n3_result") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "n1_value") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "n2_value") == null);
         // No `const n…` binding at all survives this flow (all reporters
         // were inlined into the header).
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n") == null);
         // …and their preview pulses are gone too (no emit for node 1/2/3).
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "emitNodeEntered(\"wh_suppress\", 1)") == null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "emitNodeEntered(\"wh_suppress\", 3)") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "emitNodeEntered(\"wh_suppress\", 1)") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "emitNodeEntered(\"wh_suppress\", 3)") == null);
 
         try expectParses(allocator, out);
     }
@@ -852,14 +852,14 @@ pub const CoercionTests = struct {
         defer allocator.free(out);
 
         // The cond still inlines a recomputed copy.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "while ((x < 10)) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while ((x < 10)) {") != null);
         // GetVariable x is shared → its binding survives and is referenced
         // by the SetVariable.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = x;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "y = n1_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = x;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "y = n1_value;") != null);
         // The Compare and Literal feed ONLY the cond → still suppressed.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "n3_result") == null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "n2_value") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "n3_result") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "n2_value") == null);
 
         try expectParses(allocator, out);
     }
@@ -929,12 +929,12 @@ pub const CoercionTests = struct {
         defer allocator.free(out);
 
         // The inline switch expression, bound to the reporter's result.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n5_result = switch (n1_value) {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "0 => n2_value,") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "1 => n3_value,") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "else => n4_value,") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n5_result = switch (n1_value) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "0 => n2_value,") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "1 => n3_value,") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "else => n4_value,") != null);
         // The result is consumed downstream — no orphan binding.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "picked = n5_result;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "picked = n5_result;") != null);
 
         try expectParses(allocator, out);
     }
@@ -965,9 +965,9 @@ pub const CoercionTests = struct {
 
         // Unwired selector defaults to 0; the lone case0 is also the else
         // fallback (last wired case), so no bare `0` of unknown type.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n2_result = switch (0) {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "0 => n1_value,") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "else => n1_value,") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n2_result = switch (0) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "0 => n1_value,") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "else => n1_value,") != null);
 
         try expectParses(allocator, out);
     }
@@ -1017,15 +1017,15 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "sw_basic" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "switch (n1_value) {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "0 => {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "1 => {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "else => {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "switch (n1_value) {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "0 => {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "1 => {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "else => {") != null);
         // Each side's command nests one level deeper than the switch
         // (8-space indent under the entry fn's 4).
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "            a = n3_value;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "            b = n5_value;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "            c = n7_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "            a = n3_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "            b = n5_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "            c = n7_value;") != null);
 
         try expectParses(allocator, out);
     }
@@ -1058,8 +1058,8 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "sw_noelse" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "0 => {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "else => {},") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "0 => {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "else => {},") != null);
 
         try expectParses(allocator, out);
     }
@@ -1100,9 +1100,9 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "sw_sink" });
         defer allocator.free(out);
 
-        const switch_at = std.mem.indexOf(u8, out, "switch (n1_value) {");
-        const write_at = std.mem.indexOf(u8, out, "count = n3_value;");
-        const read_at = std.mem.indexOf(u8, out, "const n5_value = count;");
+        const switch_at = std.mem.find(u8, out, "switch (n1_value) {");
+        const write_at = std.mem.find(u8, out, "count = n3_value;");
+        const read_at = std.mem.find(u8, out, "const n5_value = count;");
         try expect.toBeTrue(switch_at != null);
         try expect.toBeTrue(write_at != null);
         try expect.toBeTrue(read_at != null);
@@ -1111,7 +1111,7 @@ pub const CoercionTests = struct {
         try expect.toBeTrue(read_at.? > switch_at.?);
         try expect.toBeTrue(read_at.? > write_at.?);
         // Sunk one level deep — 12-space indent (switch prong block).
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "            const n5_value = count;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "            const n5_value = count;") != null);
 
         try expectParses(allocator, out);
     }
@@ -1216,7 +1216,7 @@ pub const CoercionTests = struct {
         defer allocator.free(out);
 
         // Game-allocator-backed, `.empty`-init module `pub var`.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub var scores: std.ArrayList(u32) = .empty;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub var scores: std.ArrayList(u32) = .empty;") != null);
 
         try expectParses(allocator, out);
     }
@@ -1241,7 +1241,7 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "list_append" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "scores.append(game.allocator, n1_value) catch {};") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "scores.append(game.allocator, n1_value) catch {};") != null);
 
         try expectParses(allocator, out);
     }
@@ -1267,8 +1267,8 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "list_len" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = scores.items.len;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "n = n1_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = scores.items.len;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "n = n1_value;") != null);
 
         try expectParses(allocator, out);
     }
@@ -1296,7 +1296,7 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "list_get" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n2_value = scores.items[n1_value];") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n2_value = scores.items[n1_value];") != null);
 
         try expectParses(allocator, out);
     }
@@ -1323,7 +1323,7 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "list_set" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "scores.items[n1_value] = n2_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "scores.items[n1_value] = n2_value;") != null);
 
         try expectParses(allocator, out);
     }
@@ -1351,7 +1351,7 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "list_contains" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n2_value = for (scores.items) |__e| { if (__e == n1_value) break true; } else false;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n2_value = for (scores.items) |__e| { if (__e == n1_value) break true; } else false;") != null);
 
         try expectParses(allocator, out);
     }
@@ -1373,7 +1373,7 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "list_clear" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "scores.clearRetainingCapacity();") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "scores.clearRetainingCapacity();") != null);
 
         try expectParses(allocator, out);
     }
@@ -1409,12 +1409,12 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "foreach_basic" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "for (scores.items, 0..) |item_1, idx_1| {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "for (scores.items, 0..) |item_1, idx_1| {") != null);
         // Body nodes reference the captures, NOT n<id>_ bindings.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "sum = item_1;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "last = idx_1;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "sum = item_1;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "last = idx_1;") != null);
         // Body nested one level under the entry fn → 8-space indent.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "        sum = item_1;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "        sum = item_1;") != null);
 
         try expectParses(allocator, out);
     }
@@ -1444,13 +1444,16 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "foreach_item_only" });
         defer allocator.free(out);
 
-        // The unread `index` capture is `_`.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "for (scores.items, 0..) |item_1, _| {") != null);
+        // The unread `index` drops the `0..` counter operand (Zig rejects
+        // discarding an unbounded counter with `_`).
+        try expect.toBeTrue(std.mem.find(u8, out, "for (scores.items) |item_1| {") != null);
 
-        try expectParses(allocator, out);
+        // AstGen, not just a parse: the old `|item, _|` form parsed fine but
+        // failed `zig ast-check` ("discard of unbounded counter").
+        try helpers.expectAstGenOk(allocator, out);
     }
 
-    test "ForEach with a body that reads neither capture emits both as _" {
+    test "ForEach with a body that reads neither capture emits a single _ capture and no counter" {
         const allocator = std.testing.allocator;
         const src =
             \\{
@@ -1471,9 +1474,11 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "foreach_neither" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "for (scores.items, 0..) |_, _| {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "for (scores.items) |_| {") != null);
 
-        try expectParses(allocator, out);
+        // AstGen, not just a parse: the old `|item, _|` form parsed fine but
+        // failed `zig ast-check` ("discard of unbounded counter").
+        try helpers.expectAstGenOk(allocator, out);
     }
 
     test "a collection name colliding with a variable is rejected" {
@@ -1598,9 +1603,9 @@ pub const CoercionTests = struct {
         defer allocator.free(rendered);
 
         // The `collections` block and the `collection` field survive.
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"collections\": [") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"name\": \"scores\", \"element\": \"u32\"") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"type\": \"ForEach\", \"collection\": \"scores\"") != null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"collections\": [") != null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"name\": \"scores\", \"element\": \"u32\"") != null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"type\": \"ForEach\", \"collection\": \"scores\"") != null);
 
         // Re-parse → re-render is byte-stable.
         var l2 = try flow_io.parseFlow(allocator, rendered);
@@ -1624,7 +1629,7 @@ pub const CoercionTests = struct {
         const rendered = try flow_io.renderFlowJsonc(allocator, l1);
         defer allocator.free(rendered);
         // No `collections` block emitted when none declared.
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"collections\"") == null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"collections\"") == null);
     }
 
     // =====================================================================
@@ -1646,7 +1651,7 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "map_decl" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub var scores: std.AutoHashMapUnmanaged(u32, i32) = .empty;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub var scores: std.AutoHashMapUnmanaged(u32, i32) = .empty;") != null);
 
         try expectParses(allocator, out);
     }
@@ -1673,7 +1678,7 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "map_set" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "scores.put(game.allocator, n1_value, n2_value) catch {};") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "scores.put(game.allocator, n1_value, n2_value) catch {};") != null);
 
         try expectParses(allocator, out);
     }
@@ -1703,7 +1708,7 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "map_get" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n3_value = scores.get(n1_value) orelse n2_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n3_value = scores.get(n1_value) orelse n2_value;") != null);
 
         try expectParses(allocator, out);
     }
@@ -1732,7 +1737,7 @@ pub const CoercionTests = struct {
         defer allocator.free(out);
 
         // Unwired `default` mirrors ListGet's convention → bare `0`.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n2_value = scores.get(n1_value) orelse 0;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n2_value = scores.get(n1_value) orelse 0;") != null);
 
         try expectParses(allocator, out);
     }
@@ -1760,7 +1765,7 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "map_has" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n2_value = scores.contains(n1_value);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n2_value = scores.contains(n1_value);") != null);
 
         try expectParses(allocator, out);
     }
@@ -1785,7 +1790,7 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "map_remove" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_ = scores.remove(n1_value);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_ = scores.remove(n1_value);") != null);
 
         try expectParses(allocator, out);
     }
@@ -1812,8 +1817,8 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "map_len_clear" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = scores.count();") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "scores.clearRetainingCapacity();") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = scores.count();") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "scores.clearRetainingCapacity();") != null);
 
         try expectParses(allocator, out);
     }
@@ -1849,15 +1854,15 @@ pub const CoercionTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "mapforeach_basic" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "var it_1 = scores.iterator();") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "while (it_1.next()) |entry_1| {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "var it_1 = scores.iterator();") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while (it_1.next()) |entry_1| {") != null);
         // Body nodes read the entry's key_ptr/value_ptr, NOT n<id>_ bindings.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "ksum = entry_1.key_ptr.*;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "vsum = entry_1.value_ptr.*;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "ksum = entry_1.key_ptr.*;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "vsum = entry_1.value_ptr.*;") != null);
         // Body nested one level under the entry fn → 8-space indent.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "        ksum = entry_1.key_ptr.*;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "        ksum = entry_1.key_ptr.*;") != null);
         // The entry is read, so no `_ = entry_1;` suppressor.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_ = entry_1;") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_ = entry_1;") == null);
 
         try expectParses(allocator, out);
     }
@@ -1884,8 +1889,8 @@ pub const CoercionTests = struct {
         defer allocator.free(out);
 
         // The entry is captured (always) but unread → suppressed.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "while (it_1.next()) |entry_1| {") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_ = entry_1;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while (it_1.next()) |entry_1| {") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_ = entry_1;") != null);
 
         try expectParses(allocator, out);
     }
@@ -1993,8 +1998,8 @@ pub const CoercionTests = struct {
 
         // The map `collections` entry carries kind/key/value; the node
         // carries `collection`.
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"name\": \"scores\", \"kind\": \"map\", \"key\": \"u32\", \"value\": \"i32\"") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"type\": \"MapForEach\", \"collection\": \"scores\"") != null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"name\": \"scores\", \"kind\": \"map\", \"key\": \"u32\", \"value\": \"i32\"") != null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"type\": \"MapForEach\", \"collection\": \"scores\"") != null);
 
         // Re-parse → re-render is byte-stable.
         var l2 = try flow_io.parseFlow(allocator, rendered);
@@ -2022,7 +2027,7 @@ pub const CoercionTests = struct {
         defer allocator.free(rendered);
 
         // List entry emits exactly `name` + `element`, no `kind`.
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"name\": \"xs\", \"element\": \"u32\"") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, rendered, "\"kind\"") == null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"name\": \"xs\", \"element\": \"u32\"") != null);
+        try expect.toBeTrue(std.mem.find(u8, rendered, "\"kind\"") == null);
     }
 };
