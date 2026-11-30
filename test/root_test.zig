@@ -287,7 +287,7 @@ pub const FlowCodegenTests = struct {
         ;
         const out = try renderFromZon(allocator, src, "demo");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub fn onUpdate(game: *Game, delta: f32) void") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub fn onUpdate(game: *Game, delta: f32) void") != null);
     }
 
     test "renders OnCreate event signature" {
@@ -302,7 +302,7 @@ pub const FlowCodegenTests = struct {
         ;
         const out = try renderFromZon(allocator, src, "spawn");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub fn onCreate(game: *Game, self: EntityId) void") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub fn onCreate(game: *Game, self: EntityId) void") != null);
     }
 
     test "renders OnDestroy event signature" {
@@ -317,7 +317,7 @@ pub const FlowCodegenTests = struct {
         ;
         const out = try renderFromZon(allocator, src, "cleanup");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "pub fn onDestroy(game: *Game, victim: EntityId) void") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "pub fn onDestroy(game: *Game, victim: EntityId) void") != null);
     }
 
     test "renders Literal node as a const binding" {
@@ -334,7 +334,7 @@ pub const FlowCodegenTests = struct {
         ;
         const out = try renderFromZon(allocator, src, "lit");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n1_value = 1.5;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = 1.5;") != null);
     }
 
     test "renders Identifier node as a const binding" {
@@ -351,7 +351,7 @@ pub const FlowCodegenTests = struct {
         ;
         const out = try renderFromZon(allocator, src, "id");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n7_value = speed;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n7_value = speed;") != null);
     }
 
     test "renders BinOp node with both inputs connected (distinct producers)" {
@@ -377,7 +377,7 @@ pub const FlowCodegenTests = struct {
         ;
         const out = try renderFromZon(allocator, src, "sub");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n3_result = n1_value - n2_value;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n3_result = n1_value - n2_value;") != null);
     }
 
     test "renders BinOp node with disconnected pins defaulting to 0" {
@@ -394,7 +394,7 @@ pub const FlowCodegenTests = struct {
         ;
         const out = try renderFromZon(allocator, src, "binop");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n2_result = 0 * 0;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n2_result = 0 * 0;") != null);
     }
 
     test "renders GetComponent node" {
@@ -411,7 +411,7 @@ pub const FlowCodegenTests = struct {
         ;
         const out = try renderFromZon(allocator, src, "get");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n3_value = game.getComponent(entity, Position) orelse return;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n3_value = game.getComponent(entity, Position) orelse return;") != null);
     }
 
     test "OnCreate with custom arg_entity aliases to entity in template scope" {
@@ -430,8 +430,8 @@ pub const FlowCodegenTests = struct {
         defer allocator.free(out);
         // The alias binds the user-chosen parameter name to `entity` so
         // the GetComponent template (which always says `entity`) compiles.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const entity = self;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "getComponent(entity, Position)") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const entity = self;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "getComponent(entity, Position)") != null);
     }
 
     test "OnCreate with default arg_entity does not emit redundant alias" {
@@ -448,7 +448,7 @@ pub const FlowCodegenTests = struct {
         ;
         const out = try renderFromZon(allocator, src, "noalias");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const entity =") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const entity =") == null);
     }
 
     test "renders SetField node sourced from a Literal" {
@@ -468,8 +468,8 @@ pub const FlowCodegenTests = struct {
         ;
         const out = try renderFromZon(allocator, src, "setf");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n4_value = 42;") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.setField(Position, .x, entity, n4_value);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n4_value = 42;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.setField(Position, .x, entity, n4_value);") != null);
     }
 
     test "renders Call node with two args" {
@@ -491,7 +491,7 @@ pub const FlowCodegenTests = struct {
         ;
         const out = try renderFromZon(allocator, src, "call");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const n3_result = std.math.atan2(n1_value, n2_value);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n3_result = std.math.atan2(n1_value, n2_value);") != null);
     }
 
     test "topo-sorts dependent nodes correctly" {
@@ -517,9 +517,9 @@ pub const FlowCodegenTests = struct {
         const out = try renderFromZon(allocator, src, "topo");
         defer allocator.free(out);
 
-        const lit_idx = std.mem.indexOf(u8, out, "const n3_value = 5;") orelse return error.TestExpectedSubstring;
-        const binop_idx = std.mem.indexOf(u8, out, "const n2_result = n3_value + 0;") orelse return error.TestExpectedSubstring;
-        const set_idx = std.mem.indexOf(u8, out, "game.setField(Position, .x, entity, n2_result);") orelse return error.TestExpectedSubstring;
+        const lit_idx = std.mem.find(u8, out, "const n3_value = 5;") orelse return error.TestExpectedSubstring;
+        const binop_idx = std.mem.find(u8, out, "const n2_result = n3_value + 0;") orelse return error.TestExpectedSubstring;
+        const set_idx = std.mem.find(u8, out, "game.setField(Position, .x, entity, n2_result);") orelse return error.TestExpectedSubstring;
         try expect.toBeTrue(lit_idx < binop_idx);
         try expect.toBeTrue(binop_idx < set_idx);
     }
@@ -616,7 +616,7 @@ pub const FlowCodegenTests = struct {
         const haystack = out;
         var count: usize = 0;
         var search_start: usize = 0;
-        while (std.mem.indexOfPos(u8, haystack, search_start, "emitNodeEntered(")) |idx| {
+        while (std.mem.findPos(u8, haystack, search_start, "emitNodeEntered(")) |idx| {
             count += 1;
             search_start = idx + 1;
         }
@@ -624,9 +624,9 @@ pub const FlowCodegenTests = struct {
 
         // And each id appears exactly once, paired with the right
         // flow_name argument.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_p.emitNodeEntered(\"pulse\", 10) catch {};") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_p.emitNodeEntered(\"pulse\", 20) catch {};") != null);
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "_p.emitNodeEntered(\"pulse\", 30) catch {};") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_p.emitNodeEntered(\"pulse\", 10) catch {};") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_p.emitNodeEntered(\"pulse\", 20) catch {};") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "_p.emitNodeEntered(\"pulse\", 30) catch {};") != null);
     }
 
     test "round-trips the issue #46 example" {
@@ -664,7 +664,7 @@ pub const FlowCodegenTests = struct {
         };
         var prev: usize = 0;
         for (expected_in_order) |needle| {
-            const at = std.mem.indexOfPos(u8, out, prev, needle) orelse {
+            const at = std.mem.findPos(u8, out, prev, needle) orelse {
                 std.debug.print("missing in output: '{s}'\noutput was:\n{s}\n", .{ needle, out });
                 return error.TestExpectedSubstring;
             };
@@ -673,7 +673,7 @@ pub const FlowCodegenTests = struct {
 
         // OnUpdate flows that touch entities get the TODO stub so
         // the file still parses.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const entity: EntityId = undefined;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const entity: EntityId = undefined;") != null);
     }
 
     test "GetComponent node emits component @import in prelude" {
@@ -694,19 +694,19 @@ pub const FlowCodegenTests = struct {
         defer allocator.free(out);
 
         const needle = "const Position = @import(\"../../components/Position.zig\").Position;";
-        try expect.toBeTrue(std.mem.indexOf(u8, out, needle) != null);
+        try expect.toBeTrue(std.mem.find(u8, out, needle) != null);
         // Exactly once -- no duplicate emission.
         var count: usize = 0;
         var start: usize = 0;
-        while (std.mem.indexOfPos(u8, out, start, needle)) |at| {
+        while (std.mem.findPos(u8, out, start, needle)) |at| {
             count += 1;
             start = at + 1;
         }
         try expect.equal(count, @as(usize, 1));
 
         // And it lands in the prelude, before the function header.
-        const import_at = std.mem.indexOf(u8, out, needle).?;
-        const fn_at = std.mem.indexOf(u8, out, "pub fn onCreate").?;
+        const import_at = std.mem.find(u8, out, needle).?;
+        const fn_at = std.mem.find(u8, out, "pub fn onCreate").?;
         try expect.toBeTrue(import_at < fn_at);
     }
 
@@ -733,9 +733,9 @@ pub const FlowCodegenTests = struct {
         const out = try renderFromZon(allocator, src, "imp_sf");
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "const Position = @import(\"../../components/Position.zig\").Position;") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const Position = @import(\"../../components/Position.zig\").Position;") != null);
         // And the SetField template still calls into the same name.
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "game.setField(Position, .x, entity, n1_value);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "game.setField(Position, .x, entity, n1_value);") != null);
     }
 
     test "duplicate component references emit exactly one @import" {
@@ -764,7 +764,7 @@ pub const FlowCodegenTests = struct {
         const needle = "const Position = @import(\"../../components/Position.zig\").Position;";
         var count: usize = 0;
         var start: usize = 0;
-        while (std.mem.indexOfPos(u8, out, start, needle)) |at| {
+        while (std.mem.findPos(u8, out, start, needle)) |at| {
             count += 1;
             start = at + 1;
         }
@@ -792,8 +792,8 @@ pub const FlowCodegenTests = struct {
 
         const pos_needle = "const Position = @import(\"../../components/Position.zig\").Position;";
         const vel_needle = "const Velocity = @import(\"../../components/Velocity.zig\").Velocity;";
-        const pos_at = std.mem.indexOf(u8, out, pos_needle) orelse return error.TestExpectedSubstring;
-        const vel_at = std.mem.indexOf(u8, out, vel_needle) orelse return error.TestExpectedSubstring;
+        const pos_at = std.mem.find(u8, out, pos_needle) orelse return error.TestExpectedSubstring;
+        const vel_at = std.mem.find(u8, out, vel_needle) orelse return error.TestExpectedSubstring;
         try expect.toBeTrue(pos_at < vel_at);
     }
 
@@ -863,7 +863,7 @@ pub const FlowCodegenTests = struct {
         const out = try renderFromZon(allocator, src, "imp_none");
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.indexOf(u8, out, "@import(\"../../components/") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "@import(\"../../components/") == null);
     }
 
     test "output passes std.zig.Ast.parse without errors" {

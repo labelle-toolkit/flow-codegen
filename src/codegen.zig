@@ -400,7 +400,7 @@ fn writeNodeBody(
         .SetField => |b| {
             // `target` is "T.field"; split on the last `.` so type
             // names with their own dots (`foo.bar.Baz.field`) work.
-            const dot = std.mem.lastIndexOfScalar(u8, b.target, '.') orelse return error.UnknownPin;
+            const dot = std.mem.findScalarLast(u8, b.target, '.') orelse return error.UnknownPin;
             const type_name = b.target[0..dot];
             const field_name = b.target[dot + 1 ..];
 
@@ -445,7 +445,7 @@ fn writeNodeBody(
                 // overflow here would be a logic bug, not a runtime
                 // condition the caller can hit.
                 var buf: [16]u8 = undefined;
-                const pin = std.fmt.bufPrint(&buf, "arg{d}", .{i}) catch unreachable;
+                const pin = std.mem.print(&buf, "arg{d}", .{i}) catch unreachable;
                 const expr = (try resolveInput(node, pin, flow, index, scratch)) orelse "undefined";
                 try w.writeAll(expr);
             }
@@ -474,7 +474,7 @@ fn resolveInput(
     // value. Otherwise we fall through to per-kind special cases.
     const primary = primaryOutputPin(producer.kind);
     if (std.mem.eql(u8, link.from.pin, primary)) {
-        return try std.fmt.allocPrint(scratch, "n{d}_{s}", .{ producer.id, primary });
+        return try scratch.print("n{d}_{s}", .{ producer.id, primary });
     }
 
     // GetComponent treats non-`value` output pins as field
@@ -483,8 +483,7 @@ fn resolveInput(
     // produce `n1_value.x` rather than UnknownPin.
     switch (producer.kind) {
         .GetComponent => {
-            return try std.fmt.allocPrint(
-                scratch,
+            return try scratch.print(
                 "n{d}_value.{s}",
                 .{ producer.id, link.from.pin },
             );
@@ -566,7 +565,7 @@ fn collectComponentTypes(
         const type_name: ?[]const u8 = switch (n.kind) {
             .GetComponent => |b| b.type,
             .SetField => |b| blk: {
-                const dot = std.mem.lastIndexOfScalar(u8, b.target, '.') orelse break :blk null;
+                const dot = std.mem.findScalarLast(u8, b.target, '.') orelse break :blk null;
                 break :blk b.target[0..dot];
             },
             else => null,
@@ -577,7 +576,7 @@ fn collectComponentTypes(
             // would emit `const foo.bar.Baz = @import(...);`, which
             // isn't valid Zig. Surface as a typed error so the
             // assembler can give a useful diagnostic; tracked for v2.
-            if (std.mem.indexOfScalar(u8, t, '.') != null) return error.NamespacedComponentType;
+            if (std.mem.findScalar(u8, t, '.') != null) return error.NamespacedComponentType;
             const gop = try seen.getOrPut(t);
             if (!gop.found_existing) try list.append(allocator, t);
         }
