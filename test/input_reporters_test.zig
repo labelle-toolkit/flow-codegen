@@ -14,7 +14,7 @@
 //!   GetMouseWheel                      → game.getMouseWheelMove()            (f32)
 //!   IsGamepadButtonDown { button }     → __gamepad_plugin.isButtonDown(0,.<b>)    (bool)
 //!   IsGamepadButtonPressed { button }  → __gamepad_plugin.isButtonPressed(0,.<b>) (bool)
-//!   IsGamepadButtonReleased { button } → error.UnsupportedFlowNode (labelle-gamepad#45)
+//!   IsGamepadButtonReleased { button } → __gamepad_plugin.isButtonReleased(0,.<b>)(bool)
 //!   GetGamepadAxisValue { axis }       → __gamepad_plugin.axisValue(0,.<a>)       (f32)
 //!
 //! The gamepad reporters (labelle-assembler#250 Phase 3) call the
@@ -649,12 +649,15 @@ pub const InputReporterTests = struct {
         try expectAstGenOk(allocator, out);
     }
 
-    test "IsGamepadButtonReleased is rejected: labelle-gamepad has no released query (#57)" {
+    test "IsGamepadButtonReleased lowers to __gamepad_plugin.isButtonReleased(0, .<button>) (labelle-gamepad#45)" {
         const allocator = std.testing.allocator;
-        // It used to lower to `game.isGamepadButtonReleased`, which never
-        // existed, so the generated flow did not compile.
-        try std.testing.expectError(error.UnsupportedFlowNode, renderButtonReporterWith(allocator, "IsGamepadButtonReleased", "middle_right", null));
-        try std.testing.expectError(error.UnsupportedFlowNode, renderButtonReporterWith(allocator, "IsGamepadButtonReleased", "middle_right", &.{"gamepad"}));
+        const out = try renderButtonReporterWith(allocator, "IsGamepadButtonReleased", "middle_right", &.{"gamepad"});
+        defer allocator.free(out);
+        try expect.toBeTrue(std.mem.find(u8, out, "const __gamepad_plugin = @import(\"gamepad\");\n") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = __gamepad_plugin.isButtonReleased(0, .middle_right);") != null);
+        try expectAstGenOk(allocator, out);
+        // Like the other gamepad nodes, it needs the plugin declared.
+        try std.testing.expectError(error.MissingPlugin, renderButtonReporterWith(allocator, "IsGamepadButtonReleased", "middle_right", &.{}));
     }
 
     test "GetGamepadAxisValue lowers to __gamepad_plugin.axisValue(0, .<axis>) (f32)" {

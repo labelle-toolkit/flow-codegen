@@ -359,7 +359,6 @@ pub fn writeNodeBody(
         // used) without importing the enum. `std.zig.fmtId` wraps a
         // keyword-named tag (`.@"…"`); Sema verifies the tag at game
         // compile. The leading `0` is the source's controller slot 0.
-        // `IsGamepadButtonReleased` is rejected before emission.
         .IsGamepadButtonDown => |b| try w.print(
             "    const n{d}_value = " ++ gamepad_import_name ++ ".isButtonDown(0, .{f});\n",
             .{ node.id, std.zig.fmtId(b.button) },
@@ -368,7 +367,10 @@ pub fn writeNodeBody(
             "    const n{d}_value = " ++ gamepad_import_name ++ ".isButtonPressed(0, .{f});\n",
             .{ node.id, std.zig.fmtId(b.button) },
         ),
-        .IsGamepadButtonReleased => return error.UnsupportedFlowNode,
+        .IsGamepadButtonReleased => |b| try w.print(
+            "    const n{d}_value = " ++ gamepad_import_name ++ ".isButtonReleased(0, .{f});\n",
+            .{ node.id, std.zig.fmtId(b.button) },
+        ),
         .GetGamepadAxisValue => |b| try w.print(
             "    const n{d}_value = " ++ gamepad_import_name ++ ".axisValue(0, .{f});\n",
             .{ node.id, std.zig.fmtId(b.axis) },

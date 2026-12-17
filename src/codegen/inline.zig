@@ -77,11 +77,10 @@ fn deepInlineNode(
         // Gamepad reporters (labelle-assembler#250) are pure host-state
         // leaves too — re-emit the labelle-gamepad call verbatim each
         // iteration (#57), with the `button`/`axis` spliced as a Zig enum
-        // literal. `IsGamepadButtonReleased` is rejected before emission
-        // (`error.UnsupportedFlowNode`).
+        // literal.
         .IsGamepadButtonDown => |b| return try alloc.print(gamepad_import_name ++ ".isButtonDown(0, .{f})", .{std.zig.fmtId(b.button)}),
         .IsGamepadButtonPressed => |b| return try alloc.print(gamepad_import_name ++ ".isButtonPressed(0, .{f})", .{std.zig.fmtId(b.button)}),
-        .IsGamepadButtonReleased => return error.UnsupportedFlowNode,
+        .IsGamepadButtonReleased => |b| return try alloc.print(gamepad_import_name ++ ".isButtonReleased(0, .{f})", .{std.zig.fmtId(b.button)}),
         .GetGamepadAxisValue => |b| return try alloc.print(gamepad_import_name ++ ".axisValue(0, .{f})", .{std.zig.fmtId(b.axis)}),
         // Binary/unary combinators — recurse into each operand so the
         // whole subtree recomputes. Unwired operands fall back to the

@@ -1072,9 +1072,7 @@ fn assertEntityAvailable(flow: flow_io.Flow) CodegenError!void {
 }
 
 /// Whether the entry flow or a referenced subgraph uses a gamepad node.
-/// `IsGamepadButtonReleased` is `error.UnsupportedFlowNode` (no
-/// labelle-gamepad call to lower to yet, labelle-gamepad#45); any gamepad
-/// node in a project whose declared `plugins` lack `gamepad` is
+/// Any gamepad node in a project whose declared `plugins` lack `gamepad` is
 /// `error.MissingPlugin`. `plugins == null` (unknown) checks nothing.
 fn checkGamepadNodes(
     entry: flow_io.Flow,
@@ -1083,7 +1081,6 @@ fn checkGamepadNodes(
 ) CodegenError!bool {
     var uses = false;
     for ([_][]const flow_io.Flow{ &.{entry}, subgraphs }) |flows| for (flows) |flow| for (flow.nodes) |node| {
-        if (node.kind == .IsGamepadButtonReleased) return error.UnsupportedFlowNode;
         if (pins.isGamepadNode(node.kind)) uses = true;
     };
     if (!uses) return false;
