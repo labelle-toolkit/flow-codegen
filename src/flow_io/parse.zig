@@ -573,7 +573,7 @@ pub fn buildNodeKind(a: std.mem.Allocator, type_name: []const u8, o: std.json.Ob
         // Gamepad input reporter (labelle-assembler#250 Phase 3). `button`
         // is the bare `gamepad.Button` enum-tag name (e.g.
         // `"right_face_down"`); codegen emits it as a Zig enum literal
-        // `gamepad_plugin.isButtonDown(0, .<button>)`. No data input pins —
+        // `__gamepad_plugin.isButtonDown(0, .<button>)`. No data input pins —
         // `button` is an inline FIELD, not a wire. Absent `button` defaults
         // to `""` (rejected by `validate`). Same encoding as
         // `IsMouseButtonDown`.
@@ -605,7 +605,7 @@ pub fn buildNodeKind(a: std.mem.Allocator, type_name: []const u8, o: std.json.Ob
         // Gamepad analog-axis reporter (labelle-assembler#250 Phase 3).
         // `axis` is the bare `gamepad.Axis` enum-tag name (e.g. `"left_x"`);
         // codegen emits it as a Zig enum literal
-        // `gamepad_plugin.axisValue(0, .<axis>)`. No data input pins —
+        // `__gamepad_plugin.axisValue(0, .<axis>)`. No data input pins —
         // `axis` is an inline FIELD, not a wire. Absent `axis` defaults to
         // `""` (rejected by `validate`).
         return .{ .GetGamepadAxisValue = .{

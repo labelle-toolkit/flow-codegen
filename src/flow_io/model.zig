@@ -470,12 +470,12 @@ pub const NodeKind = union(enum) {
     /// direct analogue of `IsKeyDown`/`IsMouseButtonDown`). Pure value
     /// reporter (output pin `value: bool`, no exec pins). Lowers to the
     /// labelle-gamepad plugin's `isButtonDown(0, .<button>)` (#57), bound
-    /// as `gamepad_plugin` at file scope; the project must declare the
+    /// as `__gamepad_plugin` at file scope; the project must declare the
     /// `gamepad` plugin (`error.MissingPlugin` otherwise).
     ///
     /// `button` is the BARE enum-tag name of a `gamepad.Button` (e.g.
     /// `"right_face_down"`, `"left_trigger_1"`) — NOT a wired pin. Codegen
-    /// emits it as a Zig ENUM LITERAL — `gamepad_plugin.isButtonDown(0,
+    /// emits it as a Zig ENUM LITERAL — `__gamepad_plugin.isButtonDown(0,
     /// .<button>)` — via `std.zig.fmtId`, so it infers to `gamepad.Button`
     /// without the generated module importing the enum (mirrors how
     /// `IsMouseButtonDown` encodes `button`). The leading `0` is the
@@ -486,7 +486,7 @@ pub const NodeKind = union(enum) {
     /// `IsGamepadButtonPressed` — gamepad input reporter (labelle-assembler
     /// #250). The rising-edge sibling of `IsGamepadButtonDown`: true only on
     /// the frame the button transitions to down. Output pin `value: bool`, no
-    /// exec pins. Lowers to `gamepad_plugin.isButtonPressed(0, .<button>)`. Same
+    /// exec pins. Lowers to `__gamepad_plugin.isButtonPressed(0, .<button>)`. Same
     /// enum-literal `button` encoding, validation, and Sema-deferred
     /// tag-checking caveat as `IsGamepadButtonDown`.
     IsGamepadButtonPressed: struct { button: []const u8 = "" },
@@ -505,7 +505,7 @@ pub const NodeKind = union(enum) {
     ///
     /// `axis` is the BARE enum-tag name of a `gamepad.Axis` (e.g. `"left_x"`,
     /// `"right_y"`, `"left_trigger"`) — NOT a wired pin. Codegen emits it as
-    /// a Zig ENUM LITERAL — `gamepad_plugin.axisValue(0, .<axis>)` — via
+    /// a Zig ENUM LITERAL — `__gamepad_plugin.axisValue(0, .<axis>)` — via
     /// `std.zig.fmtId`, so it infers to `gamepad.Axis` without the generated
     /// module importing the enum. Same gamepad-slot (`0`), validation, and
     /// Sema-deferred tag-checking caveat as `IsGamepadButtonDown`.
