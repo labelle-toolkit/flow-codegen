@@ -1071,8 +1071,6 @@ fn assertEntityAvailable(flow: flow_io.Flow) CodegenError!void {
     }
 }
 
-/// Collect component type names referenced across the entry flow and
-/// every subgraph — de-duplicated, alphabetically sorted.
 /// Whether the entry flow or a referenced subgraph uses a gamepad node.
 /// `IsGamepadButtonReleased` is `error.UnsupportedFlowNode` (no
 /// labelle-gamepad call to lower to yet, labelle-gamepad#45); any gamepad
@@ -1094,6 +1092,8 @@ fn checkGamepadNodes(
     return error.MissingPlugin;
 }
 
+/// Collect component type names referenced across the entry flow and
+/// every subgraph — de-duplicated, alphabetically sorted.
 fn collectComponentTypesAll(
     allocator: std.mem.Allocator,
     entry: flow_io.Flow,
