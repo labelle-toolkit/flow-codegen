@@ -92,6 +92,11 @@ pub fn renderFlowFile(
     try assertNoParamCollision(allocator, entry);
     for (subgraphs.items) |sg| try assertNoParamCollision(allocator, sg);
 
+    // Gamepad nodes lower to the labelle-gamepad plugin (#57): check
+    // them before emitting anything, and import the plugin only when a
+    // node uses it, so other flows carry no gamepad reference.
+    const uses_gamepad = try checkGamepadNodes(entry, subgraphs.items, options.plugins);
+
     var aw: std.Io.Writer.Allocating = .init(allocator);
     errdefer aw.deinit();
     const w = &aw.writer;
@@ -105,6 +110,9 @@ pub fn renderFlowFile(
     try w.writeAll("const game_mod = @import(\"game\");\n");
     try w.writeAll("const Game = game_mod.Game;\n");
     try w.writeAll("const EntityId = game_mod.EntityId;\n");
+    if (uses_gamepad) {
+        try w.writeAll("const " ++ pins.gamepad_import_name ++ " = @import(\"" ++ pins.gamepad_plugin_name ++ "\");\n");
+    }
 
     // Component imports — union across the entry flow and all
     // referenced subgraphs, de-duplicated, sorted (issue #101).
@@ -1065,6 +1073,27 @@ fn assertEntityAvailable(flow: flow_io.Flow) CodegenError!void {
 
 /// Collect component type names referenced across the entry flow and
 /// every subgraph — de-duplicated, alphabetically sorted.
+/// Whether the entry flow or a referenced subgraph uses a gamepad node.
+/// `IsGamepadButtonReleased` is `error.UnsupportedFlowNode` (no
+/// labelle-gamepad call to lower to yet, labelle-gamepad#45); any gamepad
+/// node in a project whose declared `plugins` lack `gamepad` is
+/// `error.MissingPlugin`. `plugins == null` (unknown) checks nothing.
+fn checkGamepadNodes(
+    entry: flow_io.Flow,
+    subgraphs: []const flow_io.Flow,
+    plugins: ?[]const []const u8,
+) CodegenError!bool {
+    var uses = false;
+    for ([_][]const flow_io.Flow{ &.{entry}, subgraphs }) |flows| for (flows) |flow| for (flow.nodes) |node| {
+        if (node.kind == .IsGamepadButtonReleased) return error.UnsupportedFlowNode;
+        if (pins.isGamepadNode(node.kind)) uses = true;
+    };
+    if (!uses) return false;
+    const declared = plugins orelse return true;
+    for (declared) |name| if (std.mem.eql(u8, name, pins.gamepad_plugin_name)) return true;
+    return error.MissingPlugin;
+}
+
 fn collectComponentTypesAll(
     allocator: std.mem.Allocator,
     entry: flow_io.Flow,

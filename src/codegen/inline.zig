@@ -10,6 +10,7 @@ const pins = @import("pins.zig");
 const graph = @import("graph.zig");
 
 const CodegenError = errors.CodegenError;
+const gamepad_import_name = pins.gamepad_import_name;
 const GraphContext = graph.GraphContext;
 const primaryOutputPin = pins.primaryOutputPin;
 
@@ -74,12 +75,14 @@ fn deepInlineNode(
         .GetMouseY => return try alloc.dupe(u8, "game.getMouseY()"),
         .GetMouseWheel => return try alloc.dupe(u8, "game.getMouseWheelMove()"),
         // Gamepad reporters (labelle-assembler#250) are pure host-state
-        // leaves too — re-emit the mixin call verbatim each iteration, with
-        // the `button`/`axis` spliced as a Zig enum literal.
-        .IsGamepadButtonDown => |b| return try alloc.print("game.isGamepadButtonDown(0, .{f})", .{std.zig.fmtId(b.button)}),
-        .IsGamepadButtonPressed => |b| return try alloc.print("game.isGamepadButtonPressed(0, .{f})", .{std.zig.fmtId(b.button)}),
-        .IsGamepadButtonReleased => |b| return try alloc.print("game.isGamepadButtonReleased(0, .{f})", .{std.zig.fmtId(b.button)}),
-        .GetGamepadAxisValue => |b| return try alloc.print("game.getGamepadAxisValue(0, .{f})", .{std.zig.fmtId(b.axis)}),
+        // leaves too — re-emit the labelle-gamepad call verbatim each
+        // iteration (#57), with the `button`/`axis` spliced as a Zig enum
+        // literal. `IsGamepadButtonReleased` is rejected before emission
+        // (`error.UnsupportedFlowNode`).
+        .IsGamepadButtonDown => |b| return try alloc.print(gamepad_import_name ++ ".isButtonDown(0, .{f})", .{std.zig.fmtId(b.button)}),
+        .IsGamepadButtonPressed => |b| return try alloc.print(gamepad_import_name ++ ".isButtonPressed(0, .{f})", .{std.zig.fmtId(b.button)}),
+        .IsGamepadButtonReleased => return error.UnsupportedFlowNode,
+        .GetGamepadAxisValue => |b| return try alloc.print(gamepad_import_name ++ ".axisValue(0, .{f})", .{std.zig.fmtId(b.axis)}),
         // Binary/unary combinators — recurse into each operand so the
         // whole subtree recomputes. Unwired operands fall back to the
         // same per-kind defaults `writeNodeBody` uses.

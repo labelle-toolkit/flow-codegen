@@ -12,15 +12,16 @@
 //!   GetMouseX                          → game.getMouseX()                    (f32)
 //!   GetMouseY                          → game.getMouseY()                    (f32)
 //!   GetMouseWheel                      → game.getMouseWheelMove()            (f32)
-//!   IsGamepadButtonDown { button }     → game.isGamepadButtonDown(0,.<b>)    (bool)
-//!   IsGamepadButtonPressed { button }  → game.isGamepadButtonPressed(0,.<b>) (bool)
-//!   IsGamepadButtonReleased { button } → game.isGamepadButtonReleased(0,.<b>)(bool)
-//!   GetGamepadAxisValue { axis }       → game.getGamepadAxisValue(0,.<a>)    (f32)
+//!   IsGamepadButtonDown { button }     → gamepad_plugin.isButtonDown(0,.<b>)    (bool)
+//!   IsGamepadButtonPressed { button }  → gamepad_plugin.isButtonPressed(0,.<b>) (bool)
+//!   IsGamepadButtonReleased { button } → error.UnsupportedFlowNode (labelle-gamepad#45)
+//!   GetGamepadAxisValue { axis }       → gamepad_plugin.axisValue(0,.<a>)       (f32)
 //!
-//! The gamepad reporters (labelle-assembler#250 Phase 3) mirror the mouse
-//! reporters: `button`/`axis` is a bare `GamepadButton`/`GamepadAxis` enum
-//! tag spliced as a Zig enum literal; the leading `0` is the primary-
-//! controller gamepad slot (per-player selection is Phase 2, a #250 non-goal).
+//! The gamepad reporters (labelle-assembler#250 Phase 3) call the
+//! labelle-gamepad plugin (#57), bound at file scope as
+//! `const gamepad_plugin = @import("gamepad");` only when the flow uses one.
+//! `button`/`axis` is a bare `gamepad.Button`/`gamepad.Axis` enum tag spliced
+//! as a Zig enum literal; the leading `0` is the source's controller slot 0.
 //!
 //! The key/button reporters (labelle-gui#208) splice their FIELD as a Zig
 //! enum literal via `std.zig.fmtId` (so a keyword-named tag is wrapped
@@ -623,44 +624,44 @@ pub const InputReporterTests = struct {
     // -----------------------------------------------------------------
     // Gamepad reporters (labelle-assembler#250 Phase 3) — the analog/button
     // gamepad complement to the key/mouse reporters. The button-taking ones
-    // (`IsGamepadButtonDown`/`Pressed`/`Released`) name a `GamepadButton`
-    // member; `GetGamepadAxisValue` names a `GamepadAxis` member. Each lowers
-    // to a GAME INPUT MIXIN call on the primary controller (gamepad slot 0),
-    // forwarding to labelle-core `InputInterface.{isGamepadButtonDown,
-    // getGamepadAxisValue}`. As with the key/mouse reporters AstGen can't
-    // verify the tag names a real enum member — Sema does, at game compile.
+    // name a `gamepad.Button` member; `GetGamepadAxisValue` names a
+    // `gamepad.Axis` member. Each lowers to a labelle-gamepad call on
+    // controller slot 0 (#57; engine v7 drops its gamepad API). As with the
+    // key/mouse reporters AstGen can't verify the tag names a real enum
+    // member — Sema does, at game compile.
     // -----------------------------------------------------------------
 
-    test "IsGamepadButtonDown lowers to game.isGamepadButtonDown(0, .<button>)" {
+    test "IsGamepadButtonDown lowers to gamepad_plugin.isButtonDown(0, .<button>)" {
         const allocator = std.testing.allocator;
         const out = try renderButtonReporter(allocator, "IsGamepadButtonDown", "right_face_down");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isGamepadButtonDown(0, .right_face_down);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const gamepad_plugin = @import(\"gamepad\");\n") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = gamepad_plugin.isButtonDown(0, .right_face_down);") != null);
         try expect.toBeTrue(std.mem.find(u8, out, "return n1_value;") != null);
         try expectAstGenOk(allocator, out);
     }
 
-    test "IsGamepadButtonPressed lowers to game.isGamepadButtonPressed(0, .<button>)" {
+    test "IsGamepadButtonPressed lowers to gamepad_plugin.isButtonPressed(0, .<button>)" {
         const allocator = std.testing.allocator;
         const out = try renderButtonReporter(allocator, "IsGamepadButtonPressed", "left_trigger_1");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isGamepadButtonPressed(0, .left_trigger_1);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = gamepad_plugin.isButtonPressed(0, .left_trigger_1);") != null);
         try expectAstGenOk(allocator, out);
     }
 
-    test "IsGamepadButtonReleased lowers to game.isGamepadButtonReleased(0, .<button>)" {
+    test "IsGamepadButtonReleased is rejected: labelle-gamepad has no released query (#57)" {
         const allocator = std.testing.allocator;
-        const out = try renderButtonReporter(allocator, "IsGamepadButtonReleased", "middle_right");
-        defer allocator.free(out);
-        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isGamepadButtonReleased(0, .middle_right);") != null);
-        try expectAstGenOk(allocator, out);
+        // It used to lower to `game.isGamepadButtonReleased`, which never
+        // existed, so the generated flow did not compile.
+        try std.testing.expectError(error.UnsupportedFlowNode, renderButtonReporterWith(allocator, "IsGamepadButtonReleased", "middle_right", null));
+        try std.testing.expectError(error.UnsupportedFlowNode, renderButtonReporterWith(allocator, "IsGamepadButtonReleased", "middle_right", &.{"gamepad"}));
     }
 
-    test "GetGamepadAxisValue lowers to game.getGamepadAxisValue(0, .<axis>) (f32)" {
+    test "GetGamepadAxisValue lowers to gamepad_plugin.axisValue(0, .<axis>) (f32)" {
         const allocator = std.testing.allocator;
         const out = try renderAxisReporter(allocator, "left_x", "f32");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.getGamepadAxisValue(0, .left_x);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = gamepad_plugin.axisValue(0, .left_x);") != null);
         try expectAstGenOk(allocator, out);
     }
 
@@ -671,8 +672,33 @@ pub const InputReporterTests = struct {
         // generated source parses. The Sema check is deferred to game compile.
         const out = try renderButtonReporter(allocator, "IsGamepadButtonDown", "error");
         defer allocator.free(out);
-        try expect.toBeTrue(std.mem.find(u8, out, "game.isGamepadButtonDown(0, .@\"error\");") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "gamepad_plugin.isButtonDown(0, .@\"error\");") != null);
         try expectAstGenOk(allocator, out);
+    }
+
+    test "a gamepad node in a project that declares labelle-gamepad renders (#57)" {
+        const allocator = std.testing.allocator;
+        const out = try renderButtonReporterWith(allocator, "IsGamepadButtonDown", "right_face_down", &.{ "box2d", "gamepad" });
+        defer allocator.free(out);
+        try expect.toBeTrue(std.mem.find(u8, out, "gamepad_plugin.isButtonDown(0, .right_face_down)") != null);
+        try expectAstGenOk(allocator, out);
+    }
+
+    test "a gamepad node in a project without labelle-gamepad is MissingPlugin (#57)" {
+        const allocator = std.testing.allocator;
+        try std.testing.expectError(error.MissingPlugin, renderButtonReporterWith(allocator, "IsGamepadButtonDown", "right_face_down", &.{"box2d"}));
+        try std.testing.expectError(error.MissingPlugin, renderButtonReporterWith(allocator, "IsGamepadButtonPressed", "middle", &.{}));
+    }
+
+    test "a flow without gamepad nodes has no gamepad reference, plugin or not (#57)" {
+        const allocator = std.testing.allocator;
+        const out = try renderKeyReporter(allocator, "IsKeyDown", "w");
+        defer allocator.free(out);
+        try expect.toBeTrue(std.mem.find(u8, out, "gamepad") == null);
+        // The plugin check only applies to gamepad nodes.
+        const mouse = try renderButtonReporterWith(allocator, "IsMouseButtonDown", "left", &.{});
+        defer allocator.free(mouse);
+        try expect.toBeTrue(std.mem.find(u8, mouse, "gamepad") == null);
     }
 
     test "IsGamepadButtonDown round-trips through write (button field)" {
@@ -798,7 +824,7 @@ pub const InputReporterTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "ggav_cmp" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.getGamepadAxisValue(0, .left_x);") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = gamepad_plugin.axisValue(0, .left_x);") != null);
         try expect.toBeTrue(std.mem.find(u8, out, "n1_value > ") != null);
 
         try expectAstGenOk(allocator, out);
@@ -807,7 +833,7 @@ pub const InputReporterTests = struct {
     test "IsGamepadButtonDown feeding a While cond is re-inlined verbatim (pure leaf)" {
         const allocator = std.testing.allocator;
         // A gamepad-button reporter is in the inlinable-leaf set, so a `While`
-        // cond re-reads the live button each pass — the mixin call is spliced
+        // cond re-reads the live button each pass — the plugin call is spliced
         // into the `while (...)` header, NOT frozen as `n<id>_value`.
         const src =
             \\{
@@ -834,8 +860,8 @@ pub const InputReporterTests = struct {
         const out = try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "igbd_while" });
         defer allocator.free(out);
 
-        try expect.toBeTrue(std.mem.find(u8, out, "while (game.isGamepadButtonDown(0, .right_face_down))") != null);
-        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = game.isGamepadButtonDown") == null);
+        try expect.toBeTrue(std.mem.find(u8, out, "while (gamepad_plugin.isButtonDown(0, .right_face_down))") != null);
+        try expect.toBeTrue(std.mem.find(u8, out, "const n1_value = gamepad_plugin.isButtonDown") == null);
 
         try expectAstGenOk(allocator, out);
     }
@@ -877,6 +903,16 @@ pub const InputReporterTests = struct {
         type_name: []const u8,
         button: []const u8,
     ) ![]const u8 {
+        return renderButtonReporterWith(allocator, type_name, button, null);
+    }
+
+    /// `renderButtonReporter` with the project's declared `plugins`.
+    fn renderButtonReporterWith(
+        allocator: std.mem.Allocator,
+        type_name: []const u8,
+        button: []const u8,
+        plugins: ?[]const []const u8,
+    ) ![]const u8 {
         const src = try allocator.print(
             \\{{
             \\  "name": "single",
@@ -893,7 +929,7 @@ pub const InputReporterTests = struct {
 
         var loaded = try flow_io.parseFlow(allocator, src);
         defer loaded.deinit();
-        return try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "single" });
+        return try flow_codegen.renderFlowZig(allocator, loaded.flow, .{ .flow_name = "single", .plugins = plugins });
     }
 
     /// Render an `axis`-taking reporter (`GetGamepadAxisValue`) wired into an
