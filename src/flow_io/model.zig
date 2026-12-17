@@ -493,10 +493,10 @@ pub const NodeKind = union(enum) {
     /// `IsGamepadButtonReleased` — gamepad input reporter (labelle-assembler
     /// #250). The falling-edge sibling of `IsGamepadButtonDown`: true only on
     /// the frame the button transitions to up. Output pin `value: bool`, no
-    /// exec pins. Codegen rejects it with `error.UnsupportedFlowNode` until
-    /// labelle-gamepad has `isButtonReleased` (labelle-gamepad#45); it used
-    /// to lower to a `game.isGamepadButtonReleased` that never existed (#57).
-    /// Parsed and validated like `IsGamepadButtonDown`.
+    /// exec pins. Lowers to `__gamepad_plugin.isButtonReleased(0, .<button>)`
+    /// (labelle-gamepad >= 0.4.0, labelle-gamepad#45). Same enum-literal
+    /// `button` encoding, validation, and Sema-deferred tag-checking caveat
+    /// as `IsGamepadButtonDown`.
     IsGamepadButtonReleased: struct { button: []const u8 = "" },
     /// `GetGamepadAxisValue` — gamepad input reporter (labelle-assembler#250
     /// Phase 3). Pure value reporter (output pin `value: f32`, no exec pins)
