@@ -468,47 +468,45 @@ pub const NodeKind = union(enum) {
     /// `IsGamepadButtonDown` — gamepad input reporter (labelle-assembler#250
     /// Phase 3, the held-state complement to the gamepad EVENT nodes and the
     /// direct analogue of `IsKeyDown`/`IsMouseButtonDown`). Pure value
-    /// reporter (output pin `value: bool`, no exec pins). Lowers to the GAME
-    /// INPUT MIXIN method `game.isGamepadButtonDown(0, .<button>)`, which
-    /// forwards to the labelle-core `InputInterface.isGamepadButtonDown`
-    /// (`labelle-core/src/input.zig`).
+    /// reporter (output pin `value: bool`, no exec pins). Lowers to the
+    /// labelle-gamepad plugin's `isButtonDown(0, .<button>)` (#57), bound
+    /// as `__gamepad_plugin` at file scope; the project must declare the
+    /// `gamepad` plugin (`error.MissingPlugin` otherwise).
     ///
-    /// `button` is the BARE enum-tag name of a `GamepadButton` (e.g.
+    /// `button` is the BARE enum-tag name of a `gamepad.Button` (e.g.
     /// `"right_face_down"`, `"left_trigger_1"`) — NOT a wired pin. Codegen
-    /// emits it as a Zig ENUM LITERAL — `game.isGamepadButtonDown(0,
-    /// .<button>)` — via `std.zig.fmtId`, so it infers to `GamepadButton`
+    /// emits it as a Zig ENUM LITERAL — `__gamepad_plugin.isButtonDown(0,
+    /// .<button>)` — via `std.zig.fmtId`, so it infers to `gamepad.Button`
     /// without the generated module importing the enum (mirrors how
-    /// `IsMouseButtonDown` encodes `button`). The leading `0` is the gamepad
-    /// slot: Phase 3 targets the primary controller; per-player selection is
-    /// Phase 2 (player mapping), a non-goal of #250. `validate` checks the
+    /// `IsMouseButtonDown` encodes `button`). The leading `0` is the
+    /// source's controller slot 0. `validate` checks the
     /// tag is non-empty and a plausible Zig identifier; AstGen CANNOT verify
-    /// the tag is a real `GamepadButton` member — Sema does, at game compile.
+    /// the tag is a real `gamepad.Button` member — Sema does, at game compile.
     IsGamepadButtonDown: struct { button: []const u8 = "" },
     /// `IsGamepadButtonPressed` — gamepad input reporter (labelle-assembler
     /// #250). The rising-edge sibling of `IsGamepadButtonDown`: true only on
     /// the frame the button transitions to down. Output pin `value: bool`, no
-    /// exec pins. Lowers to `game.isGamepadButtonPressed(0, .<button>)`. Same
+    /// exec pins. Lowers to `__gamepad_plugin.isButtonPressed(0, .<button>)`. Same
     /// enum-literal `button` encoding, validation, and Sema-deferred
     /// tag-checking caveat as `IsGamepadButtonDown`.
     IsGamepadButtonPressed: struct { button: []const u8 = "" },
     /// `IsGamepadButtonReleased` — gamepad input reporter (labelle-assembler
     /// #250). The falling-edge sibling of `IsGamepadButtonDown`: true only on
     /// the frame the button transitions to up. Output pin `value: bool`, no
-    /// exec pins. Lowers to `game.isGamepadButtonReleased(0, .<button>)`. Same
-    /// enum-literal `button` encoding, validation, and Sema-deferred
-    /// tag-checking caveat as `IsGamepadButtonDown`.
+    /// exec pins. Codegen rejects it with `error.UnsupportedFlowNode` until
+    /// labelle-gamepad has `isButtonReleased` (labelle-gamepad#45); it used
+    /// to lower to a `game.isGamepadButtonReleased` that never existed (#57).
+    /// Parsed and validated like `IsGamepadButtonDown`.
     IsGamepadButtonReleased: struct { button: []const u8 = "" },
     /// `GetGamepadAxisValue` — gamepad input reporter (labelle-assembler#250
     /// Phase 3). Pure value reporter (output pin `value: f32`, no exec pins)
     /// reading a live analog axis (stick/trigger) for the current frame.
-    /// Lowers to the GAME INPUT MIXIN method `game.getGamepadAxisValue(0,
-    /// .<axis>)`, which forwards to the labelle-core
-    /// `InputInterface.getGamepadAxisValue`.
+    /// Lowers to the labelle-gamepad plugin's `axisValue(0, .<axis>)` (#57).
     ///
-    /// `axis` is the BARE enum-tag name of a `GamepadAxis` (e.g. `"left_x"`,
+    /// `axis` is the BARE enum-tag name of a `gamepad.Axis` (e.g. `"left_x"`,
     /// `"right_y"`, `"left_trigger"`) — NOT a wired pin. Codegen emits it as
-    /// a Zig ENUM LITERAL — `game.getGamepadAxisValue(0, .<axis>)` — via
-    /// `std.zig.fmtId`, so it infers to `GamepadAxis` without the generated
+    /// a Zig ENUM LITERAL — `__gamepad_plugin.axisValue(0, .<axis>)` — via
+    /// `std.zig.fmtId`, so it infers to `gamepad.Axis` without the generated
     /// module importing the enum. Same gamepad-slot (`0`), validation, and
     /// Sema-deferred tag-checking caveat as `IsGamepadButtonDown`.
     GetGamepadAxisValue: struct { axis: []const u8 = "" },

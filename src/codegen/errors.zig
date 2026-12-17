@@ -50,4 +50,14 @@ pub const CodegenError = error{
     /// identifier"). Rejected at codegen (`validateForRangeIndexScopes`)
     /// rather than deferred to the Zig compiler.
     MalformedFlow,
+    /// A node needs a plugin the project does not declare in
+    /// `Options.plugins`: gamepad nodes (`IsGamepadButtonDown`,
+    /// `IsGamepadButtonPressed`, `GetGamepadAxisValue`) need the
+    /// labelle-gamepad plugin, `.{ .name = "gamepad", ... }` (#57).
+    MissingPlugin,
+    /// A node has no implementation to lower to. `IsGamepadButtonReleased`
+    /// needs `isButtonReleased` from labelle-gamepad (labelle-gamepad#45);
+    /// before, it lowered to a `game.isGamepadButtonReleased` that never
+    /// existed, so the generated flow did not compile (#57).
+    UnsupportedFlowNode,
 };

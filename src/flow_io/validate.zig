@@ -237,9 +237,9 @@ pub fn validate(flow: Flow) ParseError!void {
             .IsMouseButtonReleased => |b| if (!isPlausibleIdent(b.button)) return error.MalformedFlow,
             .GetMouseX, .GetMouseY, .GetMouseWheel => {},
             // Gamepad reporters (labelle-assembler#250 Phase 3) carry a
-            // `button`/`axis` FIELD (the bare `GamepadButton`/`GamepadAxis`
+            // `button`/`axis` FIELD (the bare `gamepad.Button`/`gamepad.Axis`
             // enum-tag name) — codegen emits it as a Zig enum literal
-            // `game.isGamepadButtonDown(0, .<button>)`, so it must be
+            // `__gamepad_plugin.isButtonDown(0, .<button>)`, so it must be
             // non-empty and a plausible Zig identifier. Same Sema-deferred
             // tag-checking caveat as the key/mouse reporters.
             .IsGamepadButtonDown => |b| if (!isPlausibleIdent(b.button)) return error.MalformedFlow,

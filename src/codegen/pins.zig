@@ -9,6 +9,24 @@ const errors = @import("errors.zig");
 
 const CodegenError = errors.CodegenError;
 
+/// The file-scope name a flow that uses gamepad nodes binds the
+/// labelle-gamepad plugin module to (`const <name> = @import("gamepad");`,
+/// #57). `__`-prefixed like the generator's other own symbols (`__cap_n`),
+/// so a flow variable, parameter or subgraph named `gamepad` or
+/// `gamepad_plugin` cannot collide with it.
+pub const gamepad_import_name = "__gamepad_plugin";
+
+/// The plugin name gamepad nodes need in `Options.plugins` (#57).
+pub const gamepad_plugin_name = "gamepad";
+
+/// Whether `k` is a gamepad reporter, lowered against labelle-gamepad.
+pub fn isGamepadNode(k: flow_io.NodeKind) bool {
+    return switch (k) {
+        .IsGamepadButtonDown, .IsGamepadButtonPressed, .IsGamepadButtonReleased, .GetGamepadAxisValue => true,
+        else => false,
+    };
+}
+
 pub fn primaryOutputPin(k: flow_io.NodeKind) []const u8 {
     return switch (k) {
         .GetComponent, .Literal, .Identifier, .Param => "value",

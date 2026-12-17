@@ -31,6 +31,13 @@ pub const Options = struct {
     /// only. The assembler fills this from its phase-2 discovery walk;
     /// tests construct it inline.
     coercions: ?*const CoercionRegistry = null,
+
+    /// The plugin names the project declares in `.plugins` (#57). Nodes
+    /// that lower to a plugin's API check it: a gamepad node in a project
+    /// that does not declare `gamepad` is `error.MissingPlugin`. `null`
+    /// means unknown (an older caller): nothing is checked, and a missing
+    /// plugin surfaces as Zig's "no module named" at game compile.
+    plugins: ?[]const []const u8 = null,
 };
 
 // =====================================================================

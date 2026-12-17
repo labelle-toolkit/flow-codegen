@@ -10,6 +10,7 @@ const graph = @import("graph.zig");
 const text = @import("text.zig");
 
 const CodegenError = errors.CodegenError;
+const gamepad_import_name = pins.gamepad_import_name;
 const GraphContext = graph.GraphContext;
 const sanitizeSymbol = pins.sanitizeSymbol;
 const hasParam = pins.hasParam;
@@ -350,28 +351,26 @@ pub fn writeNodeBody(
             "    const n{d}_value = game.getMouseWheelMove();\n",
             .{node.id},
         ),
-        // Gamepad reporters (labelle-assembler#250 Phase 3) — splice the
-        // `button`/`axis` FIELD as a Zig ENUM LITERAL, `game.isGamepadButton
-        // Down(0, .<button>)`, so it infers to `GamepadButton`/`GamepadAxis`
-        // without the generated module importing the enum (mirrors the
-        // mouse-button reporters). `std.zig.fmtId` wraps a keyword-named tag
-        // (`.@"…"`); Sema verifies the tag names a real member at game
-        // compile. The leading `0` is the primary-controller gamepad slot
-        // (per-player selection is Phase 2, a non-goal of #250).
+        // Gamepad reporters (labelle-assembler#250 Phase 3) call the
+        // labelle-gamepad plugin (#57; engine v7 drops its gamepad API),
+        // imported at file scope as `gamepad_import_name`. The `button`/
+        // `axis` FIELD is spliced as a Zig ENUM LITERAL so it infers to
+        // `gamepad.Button`/`gamepad.Axis` (the same tag names the engine
+        // used) without importing the enum. `std.zig.fmtId` wraps a
+        // keyword-named tag (`.@"…"`); Sema verifies the tag at game
+        // compile. The leading `0` is the source's controller slot 0.
+        // `IsGamepadButtonReleased` is rejected before emission.
         .IsGamepadButtonDown => |b| try w.print(
-            "    const n{d}_value = game.isGamepadButtonDown(0, .{f});\n",
+            "    const n{d}_value = " ++ gamepad_import_name ++ ".isButtonDown(0, .{f});\n",
             .{ node.id, std.zig.fmtId(b.button) },
         ),
         .IsGamepadButtonPressed => |b| try w.print(
-            "    const n{d}_value = game.isGamepadButtonPressed(0, .{f});\n",
+            "    const n{d}_value = " ++ gamepad_import_name ++ ".isButtonPressed(0, .{f});\n",
             .{ node.id, std.zig.fmtId(b.button) },
         ),
-        .IsGamepadButtonReleased => |b| try w.print(
-            "    const n{d}_value = game.isGamepadButtonReleased(0, .{f});\n",
-            .{ node.id, std.zig.fmtId(b.button) },
-        ),
+        .IsGamepadButtonReleased => return error.UnsupportedFlowNode,
         .GetGamepadAxisValue => |b| try w.print(
-            "    const n{d}_value = game.getGamepadAxisValue(0, .{f});\n",
+            "    const n{d}_value = " ++ gamepad_import_name ++ ".axisValue(0, .{f});\n",
             .{ node.id, std.zig.fmtId(b.axis) },
         ),
         // `CustomNode` lowers to a call against the assembler-emitted
